@@ -4,7 +4,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
-import org.vivias.domain.casierie.EvenimentDomeniu;
+import org.vivias.domain.shared.EvenimentDomeniu;
 
 // Domain Event: realizatul s-a abatut de la prognoza peste prag (sau soldul e sub minim)
 public record AbatereDepasitaEvent(UUID eventId, Instant dataProducerii, Long idPrognoza, LocalDate data, Abatere abatere, String motiv) implements EvenimentDomeniu {

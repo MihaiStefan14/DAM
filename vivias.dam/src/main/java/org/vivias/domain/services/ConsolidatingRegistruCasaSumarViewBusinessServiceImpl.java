@@ -4,7 +4,6 @@ import java.util.Collection;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.vivias.domain.casierie.PlafoaneNumerar;
 import org.vivias.domain.casierie.RaportZ;
@@ -15,13 +14,15 @@ import org.vivias.domain.casierie.RegistruCasaSumarView;
 public class ConsolidatingRegistruCasaSumarViewBusinessServiceImpl
 		implements IConsolidatingRegistruCasaSumarViewDomainService {
 
-	// Computation Services for Entity Fields, reused to populate the View
-	@Autowired
-	private ICalculatingRegistruCasaDomainService calculatingService;
+	private final ICalculatingRegistruCasaDomainService calculatingService;
+	private final PlafoaneNumerar plafoane;
 
-	// parametru al aplicatiei (AppScanConfig)
-	@Autowired
-	private PlafoaneNumerar plafoane;
+	public ConsolidatingRegistruCasaSumarViewBusinessServiceImpl(
+			ICalculatingRegistruCasaDomainService calculatingService,
+			PlafoaneNumerar plafoane) {
+		this.calculatingService = calculatingService;
+		this.plafoane = plafoane;
+	}
 
 	@Override
 	public RegistruCasaSumarView getRegistruCasaSumarViewDataOf(RegistruCasa registru) {

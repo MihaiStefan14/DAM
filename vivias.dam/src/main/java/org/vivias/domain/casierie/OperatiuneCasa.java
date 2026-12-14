@@ -3,6 +3,8 @@ package org.vivias.domain.casierie;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 
+import org.vivias.domain.shared.Suma;
+
 import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.AttributeOverrides;
 import jakarta.persistence.Column;
@@ -14,8 +16,15 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
+
+import com.fasterxml.jackson.annotation.JsonAutoDetect;
+import com.fasterxml.jackson.annotation.JsonAutoDetect.Visibility;
+import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 /**
  * Component Entity in cadrul agregatului RegistruCasa (APOO, Figura 6.b):
@@ -26,6 +35,8 @@ import jakarta.validation.constraints.Size;
  * ataseazaRaportZ(...), de aceea constructorul nu e public.
  */
 @Entity
+@JsonIgnoreProperties(ignoreUnknown = true)
+@JsonAutoDetect(fieldVisibility = Visibility.ANY, getterVisibility = Visibility.NONE, isGetterVisibility = Visibility.NONE, setterVisibility = Visibility.NONE)
 public class OperatiuneCasa implements Serializable, Comparable<OperatiuneCasa> {
 
 	// cheia primara in baza de date
@@ -49,8 +60,7 @@ public class OperatiuneCasa implements Serializable, Comparable<OperatiuneCasa> 
 	private Suma suma;
 
 	// documentul justificativ: raport Z, dispozitie de plata/incasare, foaie de varsamant
-	@NotNull(message = "Documentul justificativ este obligatoriu!")
-	@Size(min = 1, message = "Documentul justificativ nu poate fi gol!")
+	@NotBlank(message = "Documentul justificativ nu poate fi gol!")
 	private String document;
 
 	// [0..1]: doar pentru PLATA_FURNIZOR (referinta prin id spre agregatul FacturaFurnizor)
@@ -63,6 +73,7 @@ public class OperatiuneCasa implements Serializable, Comparable<OperatiuneCasa> 
 
 	// Back-reference spre radacina agregatului (owner-ul relatiei: mappedBy="registru")
 	@ManyToOne
+	@JsonBackReference("registru-operatii")
 	private RegistruCasa registru;
 
 	// necesar doar pentru JPA
@@ -79,6 +90,12 @@ public class OperatiuneCasa implements Serializable, Comparable<OperatiuneCasa> 
 		this.idFactura = idFactura;
 		this.idAvans = idAvans;
 		this.registru = registru;
+	}
+
+	@JsonIgnore
+	@AssertTrue(message = "Suma operatiunii trebuie sa fie pozitiva!")
+	public boolean isSumaPozitiva() {
+		return suma == null || suma.semn() > 0;
 	}
 
 	public Long getId() {

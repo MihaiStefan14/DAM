@@ -3,7 +3,7 @@ package org.vivias.domain.services;
 import org.springframework.stereotype.Service;
 import org.vivias.domain.casierie.PlafoaneNumerar;
 import org.vivias.domain.casierie.RegistruCasa;
-import org.vivias.domain.casierie.Suma;
+import org.vivias.domain.shared.Suma;
 import org.vivias.domain.casierie.TipDiferenta;
 
 /*

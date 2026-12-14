@@ -7,9 +7,10 @@ import org.springframework.aop.AfterReturningAdvice;
 import org.springframework.stereotype.Service;
 import org.vivias.domain.casierie.RegistruCasaAuditView.EOperatiuneCasa;
 import org.vivias.domain.casierie.StareRegistru;
-import org.vivias.domain.casierie.Suma;
 import org.vivias.domain.services.AuditingRegistruCasaBusinessWorkflowServiceImpl;
 import org.vivias.domain.services.IAuditingRegistruCasaBusinessWorkflowService;
+import org.vivias.domain.shared.Suma;
+import org.vivias.infrastructure.IRegistruCasaAuditRepository;
 
 /*
  * AOP-ready auditing service: decorates PlanningRegistruCasaBusinessWorkflowService
@@ -23,39 +24,51 @@ public class AuditingRegistruCasaApplicationServiceImpl
 		extends AuditingRegistruCasaBusinessWorkflowServiceImpl
 		implements IAuditingRegistruCasaBusinessWorkflowService, AfterReturningAdvice {
 
-	private static Logger logger = Logger.getLogger(AuditingRegistruCasaApplicationServiceImpl.class.getName());
+	private static final Logger logger = Logger.getLogger(AuditingRegistruCasaApplicationServiceImpl.class.getName());
+
+	public AuditingRegistruCasaApplicationServiceImpl(IRegistruCasaAuditRepository auditRepository) {
+		super(auditRepository);
+	}
 
 	@Override
 	public void afterReturning(Object returnValue, Method method, Object[] args, Object target) throws Throwable {
 		logger.info(">>>> SpringAOP.INTERCEPTION: Execute afterReturning for: " + method.getName());
 
+		Long idRegistru;
 		switch (method.getName()) {
 		case "deschideRegistruInitial":
-			auditOperatiune((Long) returnValue, (Suma) args[1], EOperatiuneCasa.REGISTRU_DESCHIS);
+			idRegistru = (Long) returnValue;
+			auditOperatiune(idRegistru, (Suma) args[1], EOperatiuneCasa.REGISTRU_DESCHIS);
 			break;
 		case "deschideRegistru":
-			auditOperatiune((Long) returnValue, null, EOperatiuneCasa.REGISTRU_DESCHIS);
+			idRegistru = (Long) returnValue;
+			auditOperatiune(idRegistru, null, EOperatiuneCasa.REGISTRU_DESCHIS);
 			break;
 		case "ataseazaRaportZ":
-			auditOperatiune((Long) args[0], (Suma) args[3], EOperatiuneCasa.RAPORT_Z_ATASAT);
+			idRegistru = (Long) args[0];
+			auditOperatiune(idRegistru, (Suma) args[3], EOperatiuneCasa.RAPORT_Z_ATASAT);
 			break;
 		case "inregistreazaOperatiune":
-			auditOperatiune((Long) args[0], (Suma) args[2], EOperatiuneCasa.OPERATIUNE_INREGISTRATA);
+			idRegistru = (Long) args[0];
+			auditOperatiune(idRegistru, (Suma) args[2], EOperatiuneCasa.OPERATIUNE_INREGISTRATA);
 			break;
 		case "inchideZi":
-			auditOperatiune((Long) args[0], (Suma) args[1], returnValue == StareRegistru.INCHIS
+			idRegistru = (Long) args[0];
+			auditOperatiune(idRegistru, (Suma) args[1], returnValue == StareRegistru.INCHIS
 					? EOperatiuneCasa.ZI_INCHISA : EOperatiuneCasa.DIFERENTA_CONSTATATA);
 			break;
 		case "justificaDiferenta":
-			auditOperatiune((Long) args[0], null, EOperatiuneCasa.DIFERENTA_JUSTIFICATA);
+			idRegistru = (Long) args[0];
+			auditOperatiune(idRegistru, null, EOperatiuneCasa.DIFERENTA_JUSTIFICATA);
 			break;
 		case "aprobaRegularizareSiFinalizeaza":
-			auditOperatiune((Long) args[0], null, EOperatiuneCasa.DIFERENTA_REGULARIZATA);
-			auditOperatiune((Long) args[0], null, EOperatiuneCasa.ZI_INCHISA);
+			idRegistru = (Long) args[0];
+			auditOperatiune(idRegistru, null, EOperatiuneCasa.DIFERENTA_REGULARIZATA);
+			auditOperatiune(idRegistru, null, EOperatiuneCasa.ZI_INCHISA);
 			break;
 		default:
 			return; // operatiile de citire (getRegistruSumar) nu se auditeaza
 		}
-		logger.info(">>>...>>> Spring.AOP.DECORATED RegistruCasa: " + args[0] + ", rezultat=" + returnValue);
+		logger.info(">>>...>>> Spring.AOP.DECORATED RegistruCasa: idRegistru=" + idRegistru + ", rezultat=" + returnValue);
 	}
 }

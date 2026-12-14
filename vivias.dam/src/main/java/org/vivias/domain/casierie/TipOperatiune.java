@@ -1,5 +1,7 @@
 package org.vivias.domain.casierie;
 
+import org.vivias.domain.shared.Suma;
+
 /**
  * Value Object (Enum): tipul unei operatiuni din registrul de casa (APOO, Figura 6.b).
  * Fiecare tip stie in ce sens misca numerarul din casa.

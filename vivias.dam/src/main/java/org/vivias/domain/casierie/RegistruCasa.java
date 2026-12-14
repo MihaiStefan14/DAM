@@ -8,6 +8,10 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
+
+import org.vivias.domain.shared.Suma;
+import org.vivias.domain.shared.Suma.Moneda;
 
 import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.AttributeOverrides;
@@ -20,11 +24,19 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Transient;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+
+import com.fasterxml.jackson.annotation.JsonAutoDetect;
+import com.fasterxml.jackson.annotation.JsonAutoDetect.Visibility;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonManagedReference;
+import com.fasterxml.jackson.annotation.JsonRootName;
 
 /**
  * Aggregate Root: Registrul de casa zilnic (APOO: Figura 6.b, CU5 InchideZiuaDeCasa;
@@ -42,6 +54,9 @@ import jakarta.validation.constraints.NotNull;
  */
 @Entity
 @EntityListeners({ RegistruCasaAuditListener.class })
+@JsonRootName("registruCasa")
+@JsonIgnoreProperties(ignoreUnknown = true)
+@JsonAutoDetect(fieldVisibility = Visibility.ANY, getterVisibility = Visibility.NONE, isGetterVisibility = Visibility.NONE, setterVisibility = Visibility.NONE)
 public class RegistruCasa implements Serializable, Comparable<RegistruCasa> {
 
 	// generat la salvare: null pana la primul save
@@ -64,7 +79,10 @@ public class RegistruCasa implements Serializable, Comparable<RegistruCasa> {
 	private Suma soldDeschidere;
 
 	// @Valid: regulile JSR-380 ale componentelor fac parte din validarea agregatului
+	// @OrderBy: ordinea operatiunilor este garantata la incarcarea din DB
 	@OneToMany(mappedBy = "registru", cascade = ALL, fetch = EAGER, orphanRemoval = true)
+	@OrderBy("operatiuneId ASC")
+	@JsonManagedReference("registru-operatii")
 	private List<@Valid OperatiuneCasa> operatii = new ArrayList<>();
 
 	@Valid
@@ -157,9 +175,12 @@ public class RegistruCasa implements Serializable, Comparable<RegistruCasa> {
 
 	// sold scriptic = sold de deschidere +/- operatiunile zilei (nu se salveaza)
 	public Suma calculeazaSoldScriptic() {
+		if (soldDeschidere == null)
+			return Suma.zero(Moneda.RON);
 		Suma sold = soldDeschidere;
 		for (OperatiuneCasa operatiune : operatii)
-			sold = operatiune.getTip().aplica(sold, operatiune.getSuma());
+			if (operatiune.getTip() != null && operatiune.getSuma() != null)
+				sold = operatiune.getTip().aplica(sold, operatiune.getSuma());
 		return sold;
 	}
 
@@ -177,6 +198,8 @@ public class RegistruCasa implements Serializable, Comparable<RegistruCasa> {
 	public void introduceSoldFaptic(Suma soldNumarat) {
 		verificaStare(StareRegistru.IN_VERIFICARE, "introduce soldul faptic");
 		verificaMonedaRegistrului(soldNumarat, "Soldul faptic");
+		if (soldNumarat.semn() < 0)
+			throw new IllegalArgumentException("Soldul faptic nu poate fi negativ.");
 		this.soldFaptic = soldNumarat;
 		if (!soldNumarat.equals(calculeazaSoldScriptic()))
 			this.stare = StareRegistru.CU_DIFERENTE;
@@ -193,7 +216,7 @@ public class RegistruCasa implements Serializable, Comparable<RegistruCasa> {
 	// alternativa 1: administratorul aproba regularizarea -> REGULARIZAT
 	public void aprobaRegularizare(Long idAdministrator) {
 		verificaStare(StareRegistru.CU_DIFERENTE, "aproba regularizarea");
-		if (notaExplicativa == null)
+		if (notaExplicativa == null || notaExplicativa.isBlank())
 			throw new IllegalStateException(mesajDiferentaNejustificata());
 		if (idAdministrator == null)
 			throw new IllegalArgumentException("Regularizarea trebuie aprobata de un administrator.");
@@ -203,8 +226,11 @@ public class RegistruCasa implements Serializable, Comparable<RegistruCasa> {
 
 	// pasul 6: inchiderea, intr-o singura operatie, cu evenimentul catre Prognoza
 	public ZiCasaInchisaEvent inchide(PlafoaneNumerar plafoane) {
+		if (plafoane == null)
+			throw new IllegalArgumentException("Parametrii de plafoane sunt obligatorii.");
 		if (stare == StareRegistru.CU_DIFERENTE)
-			throw new IllegalStateException(notaExplicativa == null ? mesajDiferentaNejustificata()
+			throw new IllegalStateException(notaExplicativa == null || notaExplicativa.isBlank()
+					? mesajDiferentaNejustificata()
 					: "Diferenta trebuie aprobata de administrator inainte de inchidere.");
 		verificaStare(new StareRegistru[] { StareRegistru.IN_VERIFICARE, StareRegistru.REGULARIZAT }, "inchide ziua");
 		if (soldFaptic == null)
@@ -242,19 +268,35 @@ public class RegistruCasa implements Serializable, Comparable<RegistruCasa> {
 
 	/* JSR-380: reguli pe starea agregatului */
 
+	@JsonIgnore
+	@AssertTrue(message = "Soldul de deschidere nu poate fi negativ!")
+	public boolean isSoldDeschidereNenegativ() {
+		return soldDeschidere == null || soldDeschidere.getValoare() == null || soldDeschidere.semn() >= 0;
+	}
+
+	@JsonIgnore
+	@AssertTrue(message = "Soldul faptic nu poate fi negativ!")
+	public boolean isSoldFapticNenegativ() {
+		return soldFaptic == null || soldFaptic.getValoare() == null || soldFaptic.semn() >= 0;
+	}
+
+	@JsonIgnore
 	@AssertTrue(message = "Un registru care a trecut de DESCHIS trebuie sa aiba raportul Z atasat!")
 	public boolean isRaportZValid() {
 		return stare == StareRegistru.DESCHIS || raportZ != null;
 	}
 
+	@JsonIgnore
 	@AssertTrue(message = "Soldul faptic trebuie completat pentru un registru cu diferente/regularizat/inchis!")
 	public boolean isSoldFapticValid() {
 		return stare == StareRegistru.DESCHIS || stare == StareRegistru.IN_VERIFICARE || soldFaptic != null;
 	}
 
+	@JsonIgnore
 	@AssertTrue(message = "Un registru regularizat trebuie sa aiba nota explicativa si aprobarea administratorului!")
 	public boolean isRegularizareValida() {
-		return stare != StareRegistru.REGULARIZAT || (notaExplicativa != null && aprobatDe != null);
+		return stare != StareRegistru.REGULARIZAT
+				|| (notaExplicativa != null && !notaExplicativa.isBlank() && aprobatDe != null);
 	}
 
 	/* Getters (+ setteri doar pentru reconstituire de catre Repository/Factory si teste) */
@@ -342,22 +384,18 @@ public class RegistruCasa implements Serializable, Comparable<RegistruCasa> {
 
 	@Override
 	public int hashCode() {
-		final int prime = 31;
-		int result = 1;
-		result = prime * result + ((idRegistru == null) ? 0 : idRegistru.hashCode());
-		return result;
+		return Objects.hashCode(data);
 	}
 
 	@Override
 	public boolean equals(Object obj) {
 		if (this == obj)
 			return true;
-		if (obj == null || getClass() != obj.getClass())
+		if (!(obj instanceof RegistruCasa other))
 			return false;
-		RegistruCasa other = (RegistruCasa) obj;
-		if (idRegistru == null)
-			return other.idRegistru == null;
-		return idRegistru.equals(other.idRegistru);
+		if (data != null && other.data != null)
+			return data.equals(other.data);
+		return idRegistru != null && idRegistru.equals(other.idRegistru);
 	}
 
 	@Override

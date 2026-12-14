@@ -2,14 +2,22 @@ package org.vivias.domain.casierie;
 
 import java.io.Serializable;
 
+import org.vivias.domain.shared.Suma;
+
 import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.AttributeOverrides;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import jakarta.persistence.Embedded;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 /**
  * Value Object: raportul fiscal Z de inchidere zilnica al casei de marcat (AMEF).
@@ -18,6 +26,7 @@ import jakarta.validation.constraints.NotNull;
  * "In decontare"), deci NU intra in soldul casei.
  */
 @Embeddable
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class RaportZ implements Serializable {
 
 	@Min(value = 1, message = "Numarul raportului Z trebuie sa fie pozitiv!")
@@ -44,10 +53,19 @@ public class RaportZ implements Serializable {
 		super();
 	}
 
-	public RaportZ(int numar, Suma vanzariCard, Suma vanzariNumerar) {
+	@JsonCreator
+	public RaportZ(@JsonProperty("numar") int numar, @JsonProperty("vanzariCard") Suma vanzariCard,
+			@JsonProperty("vanzariNumerar") Suma vanzariNumerar) {
 		this.numar = numar;
 		this.vanzariCard = vanzariCard;
 		this.vanzariNumerar = vanzariNumerar;
+	}
+
+	@JsonIgnore
+	@AssertTrue(message = "Vanzarile din raportul Z nu pot fi negative!")
+	public boolean isVanzariNenegative() {
+		return (vanzariCard == null || vanzariCard.semn() >= 0)
+				&& (vanzariNumerar == null || vanzariNumerar.semn() >= 0);
 	}
 
 	public int getNumar() {

@@ -1,25 +1,33 @@
-package org.vivias.domain.casierie;
+package org.vivias.domain.shared;
 
 import java.io.Serializable;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 import jakarta.persistence.Convert;
 import jakarta.persistence.Embeddable;
-import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 /**
- * Value Object (Shared Kernel in Tabelul 1.2 din Cap.1): o sumă de bani
- * exprimată printr-o valoare și o monedă. Două sume se adună doar dacă au
- * aceeași monedă.
+ * Value Object (Shared Kernel in Figura 6.a din APOO): o suma de bani exprimata
+ * printr-o valoare (rotunjita la 2 zecimale) si o moneda. Doua sume se aduna,
+ * scad sau compara doar daca au aceeasi moneda.
  *
- * Imutabil: fara setteri, operatiile (adauga/scade/abs) intorc o noua Suma.
+ * Imutabil: fara setteri, operatiile (aduna/scade/absoluta/inmulteste) intorc o noua Suma.
+ * Poate reprezenta si valori negative (ex. sold in deficit, rest negativ la decontare);
+ * restrictia >= 0 se impune explicit pe campurile/entitatile unde este ceruta.
  */
 @Embeddable
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class Suma implements Serializable, Comparable<Suma> {
 
 	@NotNull(message = "Valoarea sumei este obligatorie!")
-	@DecimalMin(value = "0.0", message = "Suma nu poate fi negativă!")
+	@Digits(integer = 16, fraction = 2, message = "Suma poate avea cel mult 2 zecimale!")
 	private BigDecimal valoare;
 
 	// VO Custom Data Type: persistat prin MonedaConverter (cod ISO)
@@ -35,13 +43,26 @@ public class Suma implements Serializable, Comparable<Suma> {
 		this(valoare, Moneda.RON);
 	}
 
-	public Suma(BigDecimal valoare, Moneda moneda) {
-		this.valoare = valoare;
-		this.moneda = moneda;
+	@JsonCreator
+	public Suma(@JsonProperty("valoare") BigDecimal valoare, @JsonProperty("moneda") Moneda moneda) {
+		this.valoare = (valoare == null) ? null : valoare.setScale(2, RoundingMode.HALF_UP);
+		this.moneda = (moneda == null) ? Moneda.RON : moneda;
 	}
 
-	public Suma(double valoare) {
-		this(BigDecimal.valueOf(valoare));
+	public static Suma lei(long valoare) {
+		return new Suma(BigDecimal.valueOf(valoare), Moneda.RON);
+	}
+
+	public static Suma lei(String valoare) {
+		return new Suma(new BigDecimal(valoare), Moneda.RON);
+	}
+
+	public static Suma lei(BigDecimal valoare) {
+		return new Suma(valoare, Moneda.RON);
+	}
+
+	public static Suma euro(String valoare) {
+		return new Suma(new BigDecimal(valoare), Moneda.EUR);
 	}
 
 	public static Suma zero(Moneda moneda) {
@@ -70,6 +91,12 @@ public class Suma implements Serializable, Comparable<Suma> {
 		return new Suma(this.valoare.subtract(alta.valoare), this.moneda);
 	}
 
+	public Suma inmulteste(BigDecimal factor) {
+		if (factor == null)
+			throw new IllegalArgumentException("Factorul de inmultire este obligatoriu!");
+		return new Suma(this.valoare.multiply(factor), this.moneda);
+	}
+
 	public Suma absoluta() {
 		return new Suma(this.valoare.abs(), this.moneda);
 	}
@@ -81,7 +108,7 @@ public class Suma implements Serializable, Comparable<Suma> {
 
 	// -1, 0 sau 1
 	public int semn() {
-		return this.valoare.signum();
+		return this.valoare == null ? 0 : this.valoare.signum();
 	}
 
 	// ex: "-50 lei", "1200 lei", "20 EUR" (pentru mesajele catre utilizator)
@@ -97,11 +124,13 @@ public class Suma implements Serializable, Comparable<Suma> {
 	private void verificaAceeasiMoneda(Suma alta, String operatie) {
 		if (!areAceeasiMoneda(alta))
 			throw new IllegalArgumentException(
-					"Nu se pot " + operatie + " sume in monede diferite: " + this.moneda + " vs " + alta.moneda);
+					"Nu se pot " + operatie + " sume in monede diferite: " + this.moneda + " vs "
+							+ (alta == null ? "null" : alta.moneda));
 	}
 
 	@Override
 	public int compareTo(Suma alta) {
+		verificaAceeasiMoneda(alta, "compara");
 		return this.valoare.compareTo(alta.valoare);
 	}
 

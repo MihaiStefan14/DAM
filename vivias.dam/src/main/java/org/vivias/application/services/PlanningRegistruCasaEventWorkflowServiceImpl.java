@@ -3,12 +3,16 @@ package org.vivias.application.services;
 import java.time.LocalDate;
 import java.util.logging.Logger;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.ApplicationListener;
 import org.springframework.stereotype.Service;
-import org.vivias.domain.casierie.Suma;
+import org.vivias.domain.casierie.PlafoaneNumerar;
 import org.vivias.domain.casierie.TipOperatiune;
+import org.vivias.domain.services.IConsolidatingRegistruCasaSumarViewDomainService;
+import org.vivias.domain.services.IRegistruCasaEntityFactory;
+import org.vivias.domain.shared.Suma;
+import org.vivias.infrastructure.IRegistruCasaRepository;
 
 /*
  * Business Workflow Service - Event-based Strategy (slide 44, T2.C4):
@@ -20,11 +24,16 @@ public class PlanningRegistruCasaEventWorkflowServiceImpl
 		extends PlanningRegistruCasaBusinessWorkflowServiceImpl
 		implements ApplicationListener<WorkflowCallEvent> {
 
-	private static Logger logger = Logger.getLogger(PlanningRegistruCasaEventWorkflowServiceImpl.class.getName());
+	private static final Logger logger = Logger.getLogger(PlanningRegistruCasaEventWorkflowServiceImpl.class.getName());
 
-	// Event Producer Service
-	@Autowired
-	private ApplicationEventPublisher applicationEventPublisher;
+	public PlanningRegistruCasaEventWorkflowServiceImpl(
+			IRegistruCasaRepository entityRepository,
+			@Qualifier("RegistruCasaEntityFactoryBase") IRegistruCasaEntityFactory entityFactory,
+			IConsolidatingRegistruCasaSumarViewDomainService consolidatingService,
+			PlafoaneNumerar plafoane,
+			ApplicationEventPublisher applicationEventPublisher) {
+		super(entityRepository, entityFactory, consolidatingService, plafoane, applicationEventPublisher);
+	}
 
 	// Event Consumer Service
 	@Override

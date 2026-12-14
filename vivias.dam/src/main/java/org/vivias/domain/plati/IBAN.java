@@ -5,8 +5,13 @@ import java.math.BigInteger;
 
 import jakarta.persistence.Embeddable;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 // Value Object (APOO, Figura 6.c): IBAN-ul isi verifica cifra de control (mod 97) la creare
 @Embeddable
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class IBAN implements Serializable {
 
 	private String valoare;
@@ -16,7 +21,8 @@ public class IBAN implements Serializable {
 		super();
 	}
 
-	public IBAN(String text) {
+	@JsonCreator
+	public IBAN(@JsonProperty("valoare") String text) {
 		String iban = text == null ? "" : text.replace(" ", "").toUpperCase();
 		if (!iban.matches("[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}") || !cifraDeControlValida(iban))
 			throw new IllegalArgumentException("IBAN invalid: " + text);

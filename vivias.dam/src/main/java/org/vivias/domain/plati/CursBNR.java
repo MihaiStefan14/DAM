@@ -4,8 +4,8 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 
-import org.vivias.domain.casierie.Suma;
-import org.vivias.domain.casierie.Suma.Moneda;
+import org.vivias.domain.shared.Suma;
+import org.vivias.domain.shared.Suma.Moneda;
 
 // Value Object (APOO, Figura 6.c): cursul BNR al unei zile, ex. pentru chiria in euro
 public record CursBNR(Moneda moneda, BigDecimal valoare, LocalDate data) {

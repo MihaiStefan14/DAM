@@ -3,7 +3,7 @@ package org.vivias.domain.services;
 import java.time.LocalDate;
 
 import org.vivias.domain.casierie.RegistruCasa;
-import org.vivias.domain.casierie.Suma;
+import org.vivias.domain.shared.Suma;
 import org.vivias.infrastructure.IRegistruCasaRepository;
 
 public interface IRegistruCasaEntityFactory {

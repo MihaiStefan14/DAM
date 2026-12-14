@@ -4,6 +4,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
+import org.vivias.domain.shared.EvenimentDomeniu;
+import org.vivias.domain.shared.Suma;
+
 /**
  * Domain Event (APOO, Figura 6.b): ziua de casa s-a inchis. Casierie il publica
  * la inchiderea registrului (Open Host Service + Published Language "RealizatZilnic"),

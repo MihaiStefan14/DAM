@@ -2,7 +2,7 @@ package org.vivias.domain.plati;
 
 import java.io.Serializable;
 
-import org.vivias.domain.casierie.Suma;
+import org.vivias.domain.shared.Suma;
 
 import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.AttributeOverrides;
@@ -13,8 +13,15 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
 
+import com.fasterxml.jackson.annotation.JsonAutoDetect;
+import com.fasterxml.jackson.annotation.JsonAutoDetect.Visibility;
+import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
 // Component Entity (APOO, Figura 6.c): salariul net al unui angajat in statul de plata
 @Entity
+@JsonIgnoreProperties(ignoreUnknown = true)
+@JsonAutoDetect(fieldVisibility = Visibility.ANY, getterVisibility = Visibility.NONE, isGetterVisibility = Visibility.NONE, setterVisibility = Visibility.NONE)
 public class LinieStat implements Serializable {
 
 	@Id
@@ -35,6 +42,7 @@ public class LinieStat implements Serializable {
 
 	// Back-reference spre radacina agregatului
 	@ManyToOne
+	@JsonBackReference("stat-linii")
 	private StatPlata statPlata;
 
 	// necesar doar pentru JPA

@@ -2,7 +2,7 @@ package org.vivias.domain.services;
 
 import org.vivias.domain.casierie.PlafoaneNumerar;
 import org.vivias.domain.casierie.RegistruCasa;
-import org.vivias.domain.casierie.Suma;
+import org.vivias.domain.shared.Suma;
 
 /**
  * Computation Rules: Domain Computation Services for Entity Fields.

@@ -3,7 +3,6 @@ package org.vivias.application.services;
 import java.time.LocalDate;
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -13,12 +12,12 @@ import org.vivias.domain.casierie.RaportZ;
 import org.vivias.domain.casierie.RegistruCasa;
 import org.vivias.domain.casierie.RegistruCasaSumarView;
 import org.vivias.domain.casierie.StareRegistru;
-import org.vivias.domain.casierie.Suma;
 import org.vivias.domain.casierie.TipOperatiune;
 import org.vivias.domain.casierie.ZiCasaInchisaEvent;
 import org.vivias.domain.services.DomainEvent;
 import org.vivias.domain.services.IConsolidatingRegistruCasaSumarViewDomainService;
 import org.vivias.domain.services.IRegistruCasaEntityFactory;
+import org.vivias.domain.shared.Suma;
 import org.vivias.infrastructure.IRegistruCasaRepository;
 
 /*
@@ -32,26 +31,24 @@ import org.vivias.infrastructure.IRegistruCasaRepository;
 @Transactional // fiecare pas al workflow-ului: o singura tranzactie (o exceptie de validare anuleaza tot)
 public class PlanningRegistruCasaBusinessWorkflowServiceImpl implements IPlanningRegistruCasaBusinessWorkflowService {
 
-	// Support Services
-	@Autowired
-	private IRegistruCasaRepository entityRepository;
+	private final IRegistruCasaRepository entityRepository;
+	private final IRegistruCasaEntityFactory entityFactory;
+	private final IConsolidatingRegistruCasaSumarViewDomainService consolidatingService;
+	private final PlafoaneNumerar plafoane;
+	protected final ApplicationEventPublisher applicationEventPublisher;
 
-	@Autowired
-	@Qualifier("RegistruCasaEntityFactoryBase")
-	private IRegistruCasaEntityFactory entityFactory;
-
-	@Autowired
-	private IConsolidatingRegistruCasaSumarViewDomainService consolidatingService;
-
-	// parametru al aplicatiei (AppScanConfig)
-	@Autowired
-	private PlafoaneNumerar plafoane;
-
-	// - DomainEvent: invoca Validation Service (ValidatingRegistruCasaDomainServiceImpl
-	//   arunca RuntimeException daca agregatul e invalid)
-	// - ZiCasaInchisaEvent: evenimentul de domeniu catre Prognoza
-	@Autowired
-	private ApplicationEventPublisher applicationEventPublisher;
+	public PlanningRegistruCasaBusinessWorkflowServiceImpl(
+			IRegistruCasaRepository entityRepository,
+			@Qualifier("RegistruCasaEntityFactoryBase") IRegistruCasaEntityFactory entityFactory,
+			IConsolidatingRegistruCasaSumarViewDomainService consolidatingService,
+			PlafoaneNumerar plafoane,
+			ApplicationEventPublisher applicationEventPublisher) {
+		this.entityRepository = entityRepository;
+		this.entityFactory = entityFactory;
+		this.consolidatingService = consolidatingService;
+		this.plafoane = plafoane;
+		this.applicationEventPublisher = applicationEventPublisher;
+	}
 
 	// (0) Configurare initiala
 	@Override
@@ -83,6 +80,7 @@ public class PlanningRegistruCasaBusinessWorkflowServiceImpl implements IPlannin
 	public Suma ataseazaRaportZ(Long idRegistru, int numarRaport, Suma vanzariCard, Suma vanzariNumerar) {
 		RegistruCasa registru = getRegistru(idRegistru);
 		registru.ataseazaRaportZ(new RaportZ(numarRaport, vanzariCard, vanzariNumerar));
+		valideaza(registru);
 		registru = entityRepository.save(registru);
 		return registru.calculeazaSoldScriptic();
 	}
@@ -92,6 +90,7 @@ public class PlanningRegistruCasaBusinessWorkflowServiceImpl implements IPlannin
 	public Integer inregistreazaOperatiune(Long idRegistru, TipOperatiune tip, Suma suma, String document) {
 		RegistruCasa registru = getRegistru(idRegistru);
 		Integer operatiuneId = registru.inregistreazaOperatiune(tip, suma, document).getOperatiuneId();
+		valideaza(registru);
 		entityRepository.save(registru);
 		return operatiuneId;
 	}
@@ -118,6 +117,7 @@ public class PlanningRegistruCasaBusinessWorkflowServiceImpl implements IPlannin
 	public StareRegistru justificaDiferenta(Long idRegistru, String notaExplicativa) {
 		RegistruCasa registru = getRegistru(idRegistru);
 		registru.justificaDiferenta(notaExplicativa);
+		valideaza(registru);
 		registru = entityRepository.save(registru);
 		return registru.getStare();
 	}
@@ -144,7 +144,6 @@ public class PlanningRegistruCasaBusinessWorkflowServiceImpl implements IPlannin
 	}
 
 	// dupa validare: un registru invalid nu anunta Prognoza ca ziua s-a inchis
-	// (in APOO, cap. 4, evenimentul se salveaza in Outbox in aceeasi tranzactie)
 	private void publica(ZiCasaInchisaEvent ziInchisa) {
 		if (ziInchisa != null)
 			applicationEventPublisher.publishEvent(ziInchisa);

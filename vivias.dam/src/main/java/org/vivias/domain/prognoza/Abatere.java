@@ -3,7 +3,7 @@ package org.vivias.domain.prognoza;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
-import org.vivias.domain.casierie.Suma;
+import org.vivias.domain.shared.Suma;
 
 /*
  * Value Object (APOO, Figura 6.a): abaterea vanzarilor realizate cumulate fata de cele prognozate.

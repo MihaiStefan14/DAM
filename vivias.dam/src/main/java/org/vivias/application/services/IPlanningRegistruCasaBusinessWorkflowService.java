@@ -4,7 +4,7 @@ import java.time.LocalDate;
 
 import org.vivias.domain.casierie.RegistruCasaSumarView;
 import org.vivias.domain.casierie.StareRegistru;
-import org.vivias.domain.casierie.Suma;
+import org.vivias.domain.shared.Suma;
 import org.vivias.domain.casierie.TipOperatiune;
 
 /*

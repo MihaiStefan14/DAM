@@ -3,7 +3,7 @@ package org.vivias.domain.prognoza;
 import java.time.Instant;
 import java.util.UUID;
 
-import org.vivias.domain.casierie.EvenimentDomeniu;
+import org.vivias.domain.shared.EvenimentDomeniu;
 
 // Domain Event: prognoza invalidata; Platile anuleaza platile propuse din ea
 public record PrognozaInvalidataEvent(UUID eventId, Instant dataProducerii, Long idPrognoza, String motiv) implements EvenimentDomeniu {

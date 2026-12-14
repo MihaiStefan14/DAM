@@ -4,8 +4,13 @@ import java.io.Serializable;
 
 import jakarta.persistence.Embeddable;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 // Value Object (APOO, Figura 6.c): codul fiscal isi verifica cifra de control la creare (cheia 753217532)
 @Embeddable
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class CIF implements Serializable {
 
 	private static final String CHEIE = "753217532";
@@ -17,7 +22,8 @@ public class CIF implements Serializable {
 		super();
 	}
 
-	public CIF(String text) {
+	@JsonCreator
+	public CIF(@JsonProperty("valoare") String text) {
 		String cif = text == null ? "" : text.replace(" ", "").toUpperCase();
 		if (cif.startsWith("RO"))
 			cif = cif.substring(2);

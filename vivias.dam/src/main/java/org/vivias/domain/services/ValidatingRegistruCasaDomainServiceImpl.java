@@ -8,9 +8,9 @@ import java.util.stream.Collectors;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationListener;
 import org.springframework.stereotype.Service;
+import org.vivias.domain.casierie.OperatiuneCasa;
 import org.vivias.domain.casierie.RegistruCasa;
 import org.vivias.domain.casierie.StareRegistru;
 
@@ -18,10 +18,13 @@ import org.vivias.domain.casierie.StareRegistru;
 public class ValidatingRegistruCasaDomainServiceImpl
 		implements IValidatingRegistruCasaDomainService, ApplicationListener<DomainEvent> {
 
-	private static Logger logger = Logger.getLogger(ValidatingRegistruCasaDomainServiceImpl.class.getName());
+	private static final Logger logger = Logger.getLogger(ValidatingRegistruCasaDomainServiceImpl.class.getName());
 
-	@Autowired
-	private Validator validator;
+	private final Validator validator;
+
+	public ValidatingRegistruCasaDomainServiceImpl(Validator validator) {
+		this.validator = validator;
+	}
 
 	@Override
 	public Set<String> validate(RegistruCasa registru) {
@@ -66,7 +69,7 @@ public class ValidatingRegistruCasaDomainServiceImpl
 		try {
 			this.validateWithException(registru);
 		} catch (Exception ex) {
-			throw new RuntimeException(ex.getMessage());
+			throw new RuntimeException(ex.getMessage(), ex);
 		}
 	}
 
@@ -81,6 +84,11 @@ public class ValidatingRegistruCasaDomainServiceImpl
 		if (registru.getSoldDeschidere() == null || registru.getSoldDeschidere().getValoare() == null
 				|| registru.getSoldDeschidere().getValoare().compareTo(BigDecimal.ZERO) < 0)
 			throw new RuntimeException("Soldul de deschidere trebuie sa fie >= 0!");
+		for (OperatiuneCasa op : registru.getOperatii()) {
+			if (op.getTip() == null || op.getSuma() == null || op.getSuma().getValoare() == null
+					|| op.getSuma().semn() <= 0)
+				throw new RuntimeException("Fiecare operatiune trebuie sa aiba tip si suma pozitiva!");
+		}
 		// numerarul din casa nu poate fi negativ
 		if (registru.calculeazaSoldScriptic().semn() < 0)
 			throw new RuntimeException("Soldul scriptic al casei nu poate fi negativ!");
@@ -94,7 +102,8 @@ public class ValidatingRegistruCasaDomainServiceImpl
 			throw new RuntimeException("Soldul faptic este obligatoriu la inchiderea zilei!");
 		// CU5, alternativa 1: o zi inchisa cu diferenta trebuie sa fi fost justificata si aprobata
 		if (stare == StareRegistru.INCHIS && !registru.getSoldFaptic().equals(registru.calculeazaSoldScriptic())
-				&& (registru.getNotaExplicativa() == null || registru.getAprobatDe() == null))
+				&& (registru.getNotaExplicativa() == null || registru.getNotaExplicativa().isBlank()
+						|| registru.getAprobatDe() == null))
 			throw new RuntimeException("Ziua a fost inchisa cu o diferenta nejustificata sau neaprobata!");
 		return true;
 	}

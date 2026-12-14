@@ -3,7 +3,7 @@ package org.vivias.domain.plati;
 import java.io.Serializable;
 import java.time.LocalDate;
 
-import org.vivias.domain.casierie.Suma;
+import org.vivias.domain.shared.Suma;
 import org.vivias.domain.shared.Perioada;
 
 import jakarta.persistence.AttributeOverride;

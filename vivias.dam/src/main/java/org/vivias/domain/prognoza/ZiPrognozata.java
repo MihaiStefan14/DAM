@@ -3,7 +3,7 @@ package org.vivias.domain.prognoza;
 import java.io.Serializable;
 import java.time.LocalDate;
 
-import org.vivias.domain.casierie.Suma;
+import org.vivias.domain.shared.Suma;
 
 import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.AttributeOverrides;
@@ -14,8 +14,15 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
 
+import com.fasterxml.jackson.annotation.JsonAutoDetect;
+import com.fasterxml.jackson.annotation.JsonAutoDetect.Visibility;
+import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
 // Component Entity (APOO, Figura 6.a): o zi a prognozei; identitatea este data, in interiorul prognozei
 @Entity
+@JsonIgnoreProperties(ignoreUnknown = true)
+@JsonAutoDetect(fieldVisibility = Visibility.ANY, getterVisibility = Visibility.NONE, isGetterVisibility = Visibility.NONE, setterVisibility = Visibility.NONE)
 public class ZiPrognozata implements Serializable {
 
 	@Id
@@ -69,6 +76,7 @@ public class ZiPrognozata implements Serializable {
 
 	// Back-reference spre radacina agregatului
 	@ManyToOne
+	@JsonBackReference("prognoza-zile")
 	private Prognoza prognoza;
 
 	// necesar doar pentru JPA

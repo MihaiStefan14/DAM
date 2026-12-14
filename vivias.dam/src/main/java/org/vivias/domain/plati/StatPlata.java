@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-import org.vivias.domain.casierie.Suma;
+import org.vivias.domain.shared.Suma;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
@@ -17,10 +17,18 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.validation.constraints.NotNull;
+
+import com.fasterxml.jackson.annotation.JsonAutoDetect;
+import com.fasterxml.jackson.annotation.JsonAutoDetect.Visibility;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonManagedReference;
 
 // Aggregate Root (APOO, Figura 6.c): statul de plata al unei luni. Components: LinieStat (1..*)
 @Entity
+@JsonIgnoreProperties(ignoreUnknown = true)
+@JsonAutoDetect(fieldVisibility = Visibility.ANY, getterVisibility = Visibility.NONE, isGetterVisibility = Visibility.NONE, setterVisibility = Visibility.NONE)
 public class StatPlata implements Serializable {
 
 	@Id
@@ -33,6 +41,8 @@ public class StatPlata implements Serializable {
 	private YearMonth luna;
 
 	@OneToMany(mappedBy = "statPlata", cascade = ALL, fetch = EAGER, orphanRemoval = true)
+	@OrderBy("idAngajat ASC")
+	@JsonManagedReference("stat-linii")
 	private List<LinieStat> linii = new ArrayList<>();
 
 	// necesar doar pentru JPA

@@ -14,6 +14,18 @@ import org.vivias.infrastructure.IRegistruCasaRepository;
 @Component("RegistruCasaDomainService")
 public class RegistruCasaDomainServiceImpl implements IRegistruCasaDomainService {
 
+	private IRegistruCasaRepository entityRepository;
+
+	public RegistruCasaDomainServiceImpl() {
+		super();
+	}
+
+	@Autowired
+	public RegistruCasaDomainServiceImpl(IRegistruCasaRepository entityRepository) {
+		super();
+		this.entityRepository = entityRepository;
+	}
+
 	@Override
 	public List<OperatiuneCasa> getOperatii(RegistruCasa registru) {
 		return registru.getOperatii();
@@ -36,22 +48,9 @@ public class RegistruCasaDomainServiceImpl implements IRegistruCasaDomainService
 		return entityRepository.findOperatiiByIdRegistru(idRegistru).size();
 	}
 
-	// Dependency
-	@Autowired
-	private IRegistruCasaRepository entityRepository;
-
 	@Override
 	public void setRegistruCasaRepository(IRegistruCasaRepository repository) {
 		this.entityRepository = repository;
-	}
-
-	public RegistruCasaDomainServiceImpl() {
-		super();
-	}
-
-	public RegistruCasaDomainServiceImpl(IRegistruCasaRepository entityRepository) {
-		super();
-		this.entityRepository = entityRepository;
 	}
 
 	public IRegistruCasaRepository getEntityRepository() {

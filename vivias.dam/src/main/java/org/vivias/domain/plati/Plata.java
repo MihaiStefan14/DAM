@@ -4,8 +4,8 @@ import java.io.Serializable;
 import java.time.LocalDate;
 import java.util.UUID;
 
-import org.vivias.domain.casierie.Suma;
-import org.vivias.domain.casierie.Suma.Moneda;
+import org.vivias.domain.shared.Suma;
+import org.vivias.domain.shared.Suma.Moneda;
 
 import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.AttributeOverrides;
@@ -19,12 +19,18 @@ import jakarta.persistence.Id;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 
+import com.fasterxml.jackson.annotation.JsonAutoDetect;
+import com.fasterxml.jackson.annotation.JsonAutoDetect.Visibility;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
 /*
  * Aggregate Root (APOO, Figura 6.c, Figura 17.d): plata prin banca.
  * PROPUSA -> APROBATA -> TRIMISA_LA_BANCA -> EXECUTATA | RESPINSA; PROPUSA / APROBATA -> ANULATA
  * O plata nu se sterge, se anuleaza, ca sa ramana urma pentru audit.
  */
 @Entity
+@JsonIgnoreProperties(ignoreUnknown = true)
+@JsonAutoDetect(fieldVisibility = Visibility.ANY, getterVisibility = Visibility.NONE, isGetterVisibility = Visibility.NONE, setterVisibility = Visibility.NONE)
 public class Plata implements Serializable {
 
 	@Id
@@ -83,8 +89,14 @@ public class Plata implements Serializable {
 	// Factory (CU7 PropunePlata)
 	public static Plata propune(Long idFactura, String beneficiar, IBAN iban, Suma suma, LocalDate dataPlatii,
 			Long idPrognozaSursa, UUID eventSursaId) {
+		if (beneficiar == null || beneficiar.isBlank())
+			throw new IllegalArgumentException("Beneficiarul platii este obligatoriu.");
+		if (iban == null)
+			throw new IllegalArgumentException("IBAN-ul beneficiarului este obligatoriu.");
 		if (suma == null || suma.semn() <= 0)
 			throw new IllegalArgumentException("Suma platii trebuie sa fie pozitiva.");
+		if (dataPlatii == null)
+			throw new IllegalArgumentException("Data platii este obligatorie.");
 		return new Plata(idFactura, beneficiar, iban, suma, dataPlatii, idPrognozaSursa, eventSursaId);
 	}
 
@@ -111,12 +123,16 @@ public class Plata implements Serializable {
 
 	public void respinge(String motivRespingere) {
 		verificaStare("respinge", StarePlata.TRIMISA_LA_BANCA);
+		if (motivRespingere == null || motivRespingere.isBlank())
+			throw new IllegalArgumentException("Motivul respingerii este obligatoriu.");
 		this.motiv = motivRespingere;
 		this.stare = StarePlata.RESPINSA;
 	}
 
 	public void anuleaza(String motivAnulare) {
 		verificaStare("anula", StarePlata.PROPUSA, StarePlata.APROBATA);
+		if (motivAnulare == null || motivAnulare.isBlank())
+			throw new IllegalArgumentException("Motivul anularii este obligatoriu.");
 		this.motiv = motivAnulare;
 		this.stare = StarePlata.ANULATA;
 	}

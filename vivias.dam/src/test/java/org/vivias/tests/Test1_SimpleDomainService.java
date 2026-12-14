@@ -1,34 +1,66 @@
 package org.vivias.tests;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import java.util.logging.Logger;
+import java.time.LocalDate;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.transaction.annotation.Transactional;
+import org.vivias.domain.casierie.RaportZ;
+import org.vivias.domain.casierie.RegistruCasa;
+import org.vivias.domain.casierie.TipOperatiune;
 import org.vivias.domain.services.IRegistruCasaDomainService;
+import org.vivias.domain.shared.Suma;
+import org.vivias.infrastructure.IRegistruCasaRepository;
 
 /*
- * DOMAIN Service Tests
- * Strategy: Simple-Facade
+ * DOMAIN Service Tests (Strategy: Simple-Facade).
+ * Fiecare @Test isi creeaza propriul registru intr-o tranzactie cu rollback (fara ID-uri hardcodate).
  */
 @SpringBootTest
+@Transactional
 public class Test1_SimpleDomainService {
-	private static Logger logger = Logger.getLogger(Test1_SimpleDomainService.class.getName());
 
 	@Autowired @Qualifier("RegistruCasaDomainService")
 	private IRegistruCasaDomainService service;
 
-	@Test
-	public void test() {
-		logger.info("Service implementation object :: " + service);
+	@Autowired
+	private IRegistruCasaRepository repository;
 
-		// Registru_1 (ziua de ieri) este seedat in RegistruCasaEntityFactoryBase.initDomainServiceEntities()
-		// cu incasarea in numerar din raportul Z + un avans
-		Integer numarOperatiuni = service.getNumarOperatiuni(1L);
-		assertTrue(numarOperatiuni == 2, "Operatiunile de casa nu se numara corect...");
-		logger.info("Numar operatiuni Registru_1:: " + numarOperatiuni);
+	private RegistruCasa registruCuDouaOperatiuni(LocalDate data) {
+		RegistruCasa r = new RegistruCasa(null, data, Suma.lei(800));
+		r.ataseazaRaportZ(new RaportZ(1, Suma.lei(120), Suma.lei(250)));
+		r.inregistreazaOperatiune(TipOperatiune.AVANS, Suma.lei(50), "Dispozitie de plata nr. 1");
+		return repository.save(r);
+	}
+
+	@Test
+	void getNumarOperatiuni_dupaIdRegistru_numaraOperatiunileDinBazaDeDate() {
+		RegistruCasa salvat = registruCuDouaOperatiuni(LocalDate.of(2030, 1, 10));
+		assertEquals(2, service.getNumarOperatiuni(salvat.getIdRegistru()));
+	}
+
+	@Test
+	void getNumarOperatiuni_peAgregat_intoarceNumarulTotalDeOperatiuni() {
+		RegistruCasa r = new RegistruCasa(null, LocalDate.of(2030, 1, 11), Suma.lei(800));
+		r.ataseazaRaportZ(new RaportZ(1, Suma.lei(0), Suma.lei(250)));
+		r.inregistreazaOperatiune(TipOperatiune.AVANS, Suma.lei(50), "Disp 1");
+		r.inregistreazaOperatiune(TipOperatiune.DEPUNERE, Suma.lei(100), "Foaie varsamant 1");
+
+		assertEquals(3, service.getNumarOperatiuni(r));
+	}
+
+	@Test
+	void getOperatii_dupaTip_filtreazaCorect() {
+		RegistruCasa r = new RegistruCasa(null, LocalDate.of(2030, 1, 12), Suma.lei(800));
+		r.ataseazaRaportZ(new RaportZ(1, Suma.lei(0), Suma.lei(250)));
+		r.inregistreazaOperatiune(TipOperatiune.AVANS, Suma.lei(50), "Disp 1");
+
+		assertEquals(1, service.getOperatii(r, TipOperatiune.AVANS).size());
+		assertEquals(1, service.getOperatii(r, TipOperatiune.INCASARE_NUMERAR).size());
+		assertEquals(0, service.getOperatii(r, TipOperatiune.PLATA_FURNIZOR).size());
 	}
 }

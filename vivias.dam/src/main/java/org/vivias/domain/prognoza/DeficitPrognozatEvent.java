@@ -4,8 +4,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
-import org.vivias.domain.casierie.EvenimentDomeniu;
-import org.vivias.domain.casierie.Suma;
+import org.vivias.domain.shared.EvenimentDomeniu;
+import org.vivias.domain.shared.Suma;
 
 // Domain Event: o zi din prognoza aprobata are soldul estimat sub soldul minim
 public record DeficitPrognozatEvent(UUID eventId, Instant dataProducerii, Long idPrognoza, LocalDate data, Suma sumaLipsa) implements EvenimentDomeniu {

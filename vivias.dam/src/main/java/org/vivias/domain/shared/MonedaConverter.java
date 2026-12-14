@@ -1,9 +1,9 @@
-package org.vivias.domain.casierie;
+package org.vivias.domain.shared;
 
 import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Converter;
 
-import org.vivias.domain.casierie.Suma.Moneda;
+import org.vivias.domain.shared.Suma.Moneda;
 
 /**
  * Value Object Custom Data Type (slide 25, T2.C4: @Convert..@Converter):

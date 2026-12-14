@@ -1,248 +1,146 @@
-# Vivias DAM - Casierie și încasări (VIVIAS INVEST S.R.L.)
+# Vivias DAM - Gestiunea fluxurilor de numerar și Prognoza trezoreriei (VIVIAS INVEST S.R.L.)
 
-Proiectul disciplinei DAM pentru sistemul de gestiune a plăților și prognoza
+Proiectul disciplinei DAM pentru sistemul de gestiune a plăților, casieriei și prognozei
 trezoreriei VIVIAS INVEST, construit incremental, sprint cu sprint:
 
 | Sprint | Cerință | Proiect-model urmat |
 |---|---|---|
-| Sprint 2 | Domain Entities + Business Rules (Validation / Computation / Workflow) | `msd.t2_c4.spring_domain` |
+| Sprint 2 | Domain Entities + Business Rules (Validation / Computation / Workflow / Prediction) | `msd.t2_c4.spring_domain` |
 | Sprint 3 | Persistence Model + Repositories (JPA, Spring Boot) | `msd.t2_c5.springboot_data` |
+| Sprint 4 | RESTful Services, DTO Serialization, Spring Data REST & Spring Security | `msd.t3_c7`, `msd.t3_c8`, `msd.t3_c9` |
 
-Sprint 3 continuă Sprint 2 în același proiect: entitățile și serviciile de
-business au rămas, iar acum lucrează cu baza de date. Modelul de persistență
-acoperă toate agregatele din APOO (Figurile 6.a - 6.c), în 20 de tabele.
+Sprint 3 continuă Sprint 2 în același proiect: entitățile, regulile de business și serviciile
+de domeniu/aplicație lucrează cu baza de date. Modelul de persistență acoperă toate agregatele
+din documentația APOO (`Vivias_Capitolele_1-5_complet.pdf`, Figurile 6.a - 6.c), în 20 de tabele.
 
 ## Corelație cu celelalte livrabile
 
-- **Domeniul** este cel din proiectul de Analiză și Proiectare Orientată
-  Obiect al echipei (`Vivias_Capitolele_1-5_complet.pdf`) și din documentul
-  Sprint 1 (User Story 5 - "Închiderea zilei în registrul de casă").
-- Modelul de domeniu și regulile de business complete (validare, calcul,
-  workflow, audit) sunt pe agregatul **`RegistruCasa`** din subdomeniul suport
-  **"Casierie și încasări"** (APOO: Figura 6.b, CU5 `InchideZiuaDeCasa`).
-- Celelalte agregate din cele 3 subdomenii ale Context Map-ului (Prognoza
-  trezoreriei / Casierie și încasări / Plăți și relația cu banca) au
-  entitățile, regulile proprii și repository-urile (Sprint 3).
-- Testele reproduc ambele specificații:
-  - User Story 5 (DAM Sprint 1): sold 1000 lei, încasări 500, plăți 300 ⇒
-    sold scriptic 1200; sold faptic 1190 ⇒ diferență `MINUS` 10
-    (`Test2`, `Test6`);
-  - scenariile Gherkin din `inchide_ziua_de_casa.feature` (APOO CU5):
-    închidere fără diferențe, diferență fără notă explicativă, sold peste
-    plafonul intern, lipsa raportului Z (`Test3`).
+- **Domeniul** provine din documentația APOO a echipei (`Vivias_Capitolele_1-5_complet.pdf`) și
+  din documentul Sprint 1 (User Story 5 - "Închiderea zilei în registrul de casă").
+- **Core Domain (`domain.prognoza`)**: modulul complet de prognoză (CU1–CU4): cele 3 metode
+  (`DOAR_OBLIGATII`, `MEDIE_MOBILA` pe 8 săptămâni, `SEZONALITATE` pe 15 luni cu trend pe 3 luni),
+  evenimente de calendar (`MALL_INCHIS` etc.), încasări cash în `T` și card în `T+1` zi lucrătoare
+  net de comision, lanț de solduri și marcaj `deficit`, recomandări de plată (`T-1` zi lucrătoare),
+  monitorizare abateri pe cumulat (15% și 500 lei) și calcul MAPE săptămânal + recomandare metodă după
+  cel puțin 3 perioade închise.
+- **Supporting Subdomains**:
+  - **Casierie și încasări (`domain.casierie`)**: agregatul `RegistruCasa` + `OperatiuneCasa`,
+    `AvansSpreDecontare`, `DepunereNumerar`, `IncasareCard`, verificarea plafoanelor din Legea nr. 70/2015
+    (`IVerificarePlafoaneDomainService`) și audit AOP (`RegistruCasaAuditView`).
+  - **Plăți și relația cu banca (`domain.plati`)**: `Furnizor`, `FacturaFurnizor`, `Plata`,
+    `ObligatieFiscala`, `StatPlata`, `ExtrasCont`, `IncasareAsteptata`, scadențar unificat
+    (`IScadentarDomainService` cu mutare weekend → luni și conversie BNR) și reconciliere automată
+    (`IReconciliereDomainService`).
 
-### Ce e la fel ca în APOO și ce e adaptat
+### Ce e la fel ca în APOO și ce e adaptat pentru DAM Sprint 3
 
-| APOO (Figura 6.b / CU5) | Implementare DAM |
+| APOO (Figurile 6.a–6.c / CU1–CU8) | Implementare DAM |
 |---|---|
-| `RegistruCasa` cu `OperatiuneCasa`, `RaportZ`, `StareRegistru` | identic ca structură |
-| identitatea registrului = ziua | `idRegistru` (`Long`, ca în Sprint 1) + regula „un singur registru pe zi” în workflow |
-| `Suma` cu `java.util.Currency` | `Suma` cu enum-ul `Moneda`, persistat prin `@Convert(MonedaConverter)` |
-| `ZiCasaInchisaEvent` salvat în Outbox, trimis prin JMS | publicat cu `ApplicationEventPublisher` (Spring Events) |
-| plafoanele din Legea 70/2015 în `VerificarePlafoaneService` | doar plafonul intern de casă (`PlafoaneNumerar`); serviciul de verificare a plafoanelor nu e implementat |
-| identificatori tipați (`IdFactura`, `IdPartener`, UUID) | `Long` generat de baza de date (`@GeneratedValue`) |
-| `IdAngajat` pentru administrator | `Long` (`aprobatDe`) |
+| `Prognoza`, `RegistruCasa`, `Plata`, restul agregatelor | identice ca structură, stări și invarianți |
+| `Shared Kernel`: `Suma`, `Perioada`, `EvenimentDomeniu` | în `org.vivias.domain.shared` (`Suma` cu enum `Moneda` + `@Convert(MonedaConverter)`, scale 2 `HALF_UP`) |
+| `CalculPrognozaService`, `ScadentarService`, `ReconciliereService`, `VerificarePlafoaneService` | implementate în `org.vivias.domain.services` |
+| Fluxurile CU1–CU4 (`Prognoza`) și CU5 (`RegistruCasa`) | servicii de workflow `@Transactional` în `org.vivias.application.services` |
+| Outbox / JMS între contexte | publicare prin `ApplicationEventPublisher` (Spring Events) + idempotență prin `eventSursaId` |
+| Identificatori tipați (`IdFactura`, `IdPartener`) | `Long` `@GeneratedValue` (conform cerinței Sprint 3 JPA) |
 
-## Sprint 2 - Modelul de domeniu
+## Arhitectură și servicii
 
-### Agregatul `RegistruCasa`
+### Business Rules & Servicii
 
-- **Root Entity**: `RegistruCasa` (dată, sold de deschidere, raport Z, sold
-  faptic, notă explicativă, aprobare, stare).
-- **Component Entity**: `OperatiuneCasa` (tip, sumă, document justificativ),
-  cu ID local în namespace-ul agregatului și back-reference `@ManyToOne`
-  spre rădăcină.
-- **Value Objects**: `Suma` (imutabil, valoare + `Moneda`, `@Embeddable`),
-  `RaportZ` (`@Embeddable`), `PlafoaneNumerar`, enum-urile `TipOperatiune`,
-  `StareRegistru`, `TipDiferenta`.
-- **Domain Event**: `ZiCasaInchisaEvent` (vânzări card/numerar, sold casă,
-  propunere de depunere), publicat la închiderea zilei, pentru Prognoză.
-- **Entity Views**: `RegistruCasaSumarView`, `RegistruCasaAuditView`.
+| Tip / Context | Clase |
+|---|---|
+| Validare `RegistruCasa` (JSR-380 + domeniu) | `IValidatingRegistruCasaDomainService` / Impl |
+| Calcul `RegistruCasa` | `ICalculatingRegistruCasaDomainService` / Impl (`soldScriptic`, `diferenta`, `propunereDepunere`) |
+| View sumar `RegistruCasa` | `IConsolidatingRegistruCasaSumarViewDomainService` / Impl |
+| Workflow `RegistruCasa` (Facade & Event-based) | `IPlanningRegistruCasaBusinessWorkflowService` / Impl & `PlanningRegistruCasaEventWorkflowServiceImpl` |
+| Auditare AOP `RegistruCasa` | `IAuditingRegistruCasaBusinessWorkflowService` / Impl + `AuditingRegistruCasaApplicationServiceImpl` |
+| Plafoane Legea nr. 70/2015 | `IVerificarePlafoaneDomainService` / Impl (`PlafoaneNumerar`, `RezultatVerificare`) |
+| Predicție & MAPE (`Prognoza`) | `ICalculPrognozaDomainService` / Impl (`ParametriPrognoza`, `IstoricInsuficientException`) |
+| Workflow `Prognoza` (CU1–CU4) | `IPrognozaBusinessWorkflowService` / Impl |
+| Scadențar & Reconciliere (`Plati`) | `IScadentarDomainService` / Impl, `IReconciliereDomainService` / Impl |
 
-Rădăcina păstrează regulile registrului:
-
-- operațiunile se adaugă doar prin `ataseazaRaportZ` / `inregistreazaOperatiune`
-  (lista expusă e read-only), doar cât registrul e `DESCHIS` și doar în
-  moneda registrului;
-- încasările în numerar vin din raportul Z; vânzările pe card apar în raport,
-  dar **nu** intră în soldul casei (banii merg la bancă);
-- soldul scriptic nu se salvează, se calculează din operațiunile zilei;
-- ziua se închide doar cu raportul Z atașat; o diferență cere notă
-  explicativă și aprobarea administratorului.
-
-```
-DESCHIS -> IN_VERIFICARE -> INCHIS
-                         -> CU_DIFERENTE -> REGULARIZAT -> INCHIS
-```
-
-### Business Rules
-
-| Tip regulă            | Clase |
-|------------------------|-------|
-| Validare (JSR-380 + domeniu) | `IValidatingRegistruCasaDomainService` / Impl |
-| Calcul pe câmpuri entitate     | `ICalculatingRegistruCasaDomainService` / Impl (sold scriptic, diferență, propunere de depunere) |
-| Calcul pentru entity view       | `IConsolidatingRegistruCasaSumarViewDomainService` / Impl |
-| Workflow (use-case), Simple Facade | `IPlanningRegistruCasaBusinessWorkflowService` / Impl |
-| Workflow (use-case), Event-based | `PlanningRegistruCasaEventWorkflowServiceImpl` (`WorkflowCallEvent` → `WorkflowResponseEvent`) |
-| Auditare (Spring AOP)  | `IAuditingRegistruCasaBusinessWorkflowService` / Impl + `AuditingRegistruCasaApplicationServiceImpl` |
-
-Workflow-ul invocă serviciul de validare prin `DomainEvent` după deschiderea
-registrului, după închiderea zilei și după regularizare, iar
-`ZiCasaInchisaEvent` se publică abia după validare.
-
-Configurația Spring este în `org.vivias.spring.AppScanConfig` (bean-ul proxy
-AOP auditat + `Validator` + parametrul `PlafoaneNumerar`, cu plafonul intern
-de 2.000 lei); aplicația pornește din `SpringBootData_ViviasApplication`.
+Configurația Spring este în `org.vivias.spring.AppScanConfig` (`proxyAuditedApplicationService`,
+`PlafoaneNumerar.implicit()`, `ParametriPrognoza.implicit()`), cu auto-configurarea standard Spring Boot
+pentru Bean Validation (`Validator`).
 
 ## Sprint 3 - Persistența
 
-### Strategia de persistență
-
-- **Spring Data JPA** (cerința principală): `IRegistruCasaRepository extends JpaRepository<RegistruCasa, Long>`,
-  folosit de servicii și de factory.
-- **(Bonus) Complete JPA Repository**: interfața CRUD `IRegistruCasaEntityRepository`
-  implementată de `RegistruCasaEntityRepositoryJPA`, cu `EntityManager` injectat prin `@Autowired`.
+- **Spring Data JPA**: 15 interfețe `JpaRepository` în `org.vivias.infrastructure`.
+- **(Bonus) Complete JPA Repository**: `IRegistruCasaEntityRepository` / `RegistruCasaEntityRepositoryJPA` (`EntityManager`).
+- **20 entități `@Entity`**: cu constrângeri de unicitate în DB (dată registru, dată `RealizatZilnic`, dată `ExtrasCont`, lună `StatPlata`, CIF furnizor, `(idFurnizor, numar)` factură) și `@Version` pe `Prognoza`.
 
 | Mediu | Bază de date | Configurare |
 |---|---|---|
-| Aplicație | PostgreSQL (ca în template) | `src/main/resources/application.properties`, `ddl-auto=update` |
+| Aplicație | PostgreSQL | `src/main/resources/application.properties` (`DB_URL`, `DB_USERNAME:msd`, `DB_PASSWORD:msd`), `ddl-auto=update` |
 | Teste | H2 în memorie (mod PostgreSQL) | `src/test/resources/application.properties`, `ddl-auto=create-drop` |
 
-### Agregatele și tabelele (APOO, Figurile 6.a - 6.c)
+## Sprint 4 - Servicii RESTful, Data REST și Securitate
 
-Fiecare context are pachetul lui; tipurile comune stau în Shared Kernel
-(`org.vivias.domain.shared.Perioada`; `Suma` a rămas în `casierie`, unde exista din Sprint 2).
+Aplicația pornește pe `http://localhost:8088/vivias` (`server.port=8088`, `server.servlet.context-path=/vivias`).
 
-| Context (pachet) | Agregat (rădăcină + componente) | Tabele |
-|---|---|---|
-| Casierie și încasări (`domain.casierie`) | `RegistruCasa` + `OperatiuneCasa` | RegistruCasa, OperatiuneCasa |
-| | `AvansSpreDecontare` | AvansSpreDecontare |
-| | `DepunereNumerar` | DepunereNumerar |
-| | `IncasareCard` | IncasareCard |
-| | jurnalul de audit (`RegistruCasaAuditView`) | RegistruCasaAudit |
-| Prognoza trezoreriei (`domain.prognoza`) | `Prognoza` + `ZiPrognozata` + `RecomandarePlata` | Prognoza, ZiPrognozata, RecomandarePlata |
-| | `RealizatZilnic` | RealizatZilnic |
-| | `EvenimentCalendar` | EvenimentCalendar |
-| Plăți și relația cu banca (`domain.plati`) | `Furnizor` | Furnizor |
-| | `FacturaFurnizor` | FacturaFurnizor |
-| | `Plata` | Plata |
-| | `ObligatieFiscala` | ObligatieFiscala |
-| | `StatPlata` + `LinieStat` | StatPlata, LinieStat |
-| | `ExtrasCont` + `TranzactieBancara` | ExtrasCont, TranzactieBancara |
-| | `IncasareAsteptata` | IncasareAsteptata |
+### Serializare DTO și tratarea erorilor
+- Adnotări Jackson pe entități și Value Objects: `@JsonManagedReference` / `@JsonBackReference` (nume distincte pentru `registru-operatii`, `prognoza-zile`, `prognoza-recomandari`, `stat-linii`, `extras-tranzactii`), `@JsonIgnoreProperties(ignoreUnknown = true)`, `@JsonAutoDetect` bazat pe câmpuri și `@JsonIgnore` pe metodele boolean `@AssertTrue`.
+- Record-uri DTO dedicate pentru cereri și răspunsuri în `org.vivias.application.rest.dto`.
+- `RestExceptionHandler` (`@RestControllerAdvice`): mapează erorile de validare/argumente (`400`), resursele inexistente (`404`) și conflictele de stare / suprapunere / unicitate (`409`).
 
-Fiecare agregat are atributele și metodele din diagrame, cu regulile lui. Exemple:
+### Endpoint-uri REST
+- **Resource REST (`/rest/data/**`)**:
+  - `RegistruCasaRESTDataController` (`/rest/data/registre`): `GET`, `GET /{id}`, `GET /data/{data}`, `GET /stare/{stare}`, `POST`, `PUT /{id}`, `DELETE /{id}`.
+  - `PrognozaRESTDataController` (`/rest/data/prognoze`): `GET`, `GET /{id}`, `GET /stare/{stare}`, `DELETE /{id}`.
+  - `PlatiRESTDataController` (`/rest/data/furnizori`, `/facturi`, `/plati`): CRUD, schimbare IBAN furnizor, propunere/aprobare/anulare plată.
+- **Application Workflow REST-RPC (`/rest/service/**`)**:
+  - `CasierieWorkflowRESTController` (`/rest/service/casierie`): fluxul CU5 prin proxy-ul AOP auditat (`deschideInitial`, `deschideUrmator`, `raport-z`, `operatiuni`, `inchide`, `justifica`, `aproba-regularizare`, `sumar`, `audit`) + verificare plafoane Legea nr. 70/2015 (`plafoane/verifica-plata`, `plafoane/verifica-sold`).
+  - `PrognozaWorkflowRESTController` (`/rest/service/prognoza`): fluxurile CU1–CU4 (`genereaza`, `/{id}/metoda`, `/{id}/aproba`, `realizat`, `/{id}/invalideaza`, `/{id}/inchide`, `/{id}`).
+  - `PlatiServiceRESTController` (`/rest/service/plati/scadentar`): scadențar unificat pe perioadă.
+- **Spring Data REST (`/data/**`)**: expune selectiv repository-urile adnotate cu `@RepositoryRestResource` (`registre`, `prognoze`, `furnizori`, `facturi`, `plati`) și ID-urile entităților prin `RestRepositoryConfig` (`spring.data.rest.basePath=/data`, `detection-strategy=annotated`).
 
-- `Prognoza` păzește invarianții din Tabelul 2.1: o zi pentru fiecare dată din perioadă,
-  lanțul soldurilor (`sold(zi) = sold(zi anterioară) + încasări - plăți`), marcajul de deficit,
-  recomandări cel târziu la scadență, abaterea pe cumulat (peste 15% și peste 500 lei);
-  ciclul `CIORNA → APROBATA → IN_URMARIRE → INCHISA`, sau `INVALIDATA`;
-- `Plata`: `PROPUSA → APROBATA → TRIMISA_LA_BANCA → EXECUTATA | RESPINSA`, sau `ANULATA`;
-  nu se șterge, iar plata în euro se recalculează în lei (`CursBNR`) înainte de aprobare;
-- `AvansSpreDecontare`: decontare cu restul de restituit, alertă după 3 zile lucrătoare
-  (trimisă o singură dată); `DepunereNumerar`: `PROPUSA → IN_TRANZIT → CONFIRMATA`;
-- `IBAN` și `CIF` își verifică cifra de control la creare, deci un IBAN greșit nu poate exista;
-- metodele întorc evenimentele de domeniu din diagrame (`RecomandariPlataEvent`,
-  `DeficitPrognozatEvent`, `AbatereDepasitaEvent`, `PrognozaInvalidataEvent`,
-  `PlataExecutataEvent`, `DepunereNumerarEvent`, `AvansNejustificatEvent`).
+### Spring Security (HTTP Basic + JPA + RBAC)
+- Utilizatorii sunt stocați în tabela `vivias_users` (`ViviasUser`, parole codificate cu `BCryptPasswordEncoder`) și încărcați de `ViviasUserDetailsServiceImpl` (`ViviasUserInitializer` inițializează rolurile `admin`/`admin123`, `contabil`/`contabil123`, `vanzator`/`vanzator123`):
+  - `ADMIN`: acces complet, inclusiv aprobare regularizări, aprobare plăți și ștergere registre.
+  - `CONTABIL`: acces la prognoză, plăți, furnizori, facturi, scadențar, Data REST și vizualizare casierie.
+  - `VANZATOR`: operațiuni de casierie; blocat (`403`) pe modulele de Plăți/GDPR, Prognoză și aprobări administrator.
 
-Constrângeri în baza de date: un registru de casă pe zi, un `RealizatZilnic` pe zi, un extras
-pe zi, un stat de plată pe lună, CIF unic la furnizori, număr de factură unic la același furnizor.
+## Teste (227 teste atomice în 20 clase)
 
-Serviciile de domeniu din diagrame care lucrează peste mai multe agregate
-(`CalculPrognozaService`, `ScadentarService`, `ReconciliereService`,
-`VerificarePlafoaneService`) nu sunt implementate.
+Toate testele sunt în `src/test/java/org/vivias/tests`, structurate atomic (un `@Test` per
+funcționalitate/regulă concretă) și complet independente (rulabile individual sau în ordine aleatorie):
 
-### Modelul de persistență (JPA)
-
-| Element | Implementare |
-|---|---|
-| Entități | 20 de clase `@Entity`: rădăcinile agregatelor, componentele lor și jurnalul de audit |
-| Identificatori | `@Id @GeneratedValue` (`Long`); la `OperatiuneCasa` numărul local `operatiuneId` rămâne coloană |
-| Relația rădăcină → componente | `@OneToMany(mappedBy = ..., cascade = ALL, fetch = EAGER, orphanRemoval = true)`; la `Prognoza`, cu două liste, și `@OrderColumn` |
-| Relația componentă → rădăcină | `@ManyToOne` (back-reference) |
-| Relații între agregate | prin identitate (`idFactura`, `idFurnizor`, `idAngajat`, `idPrognozaSursa`), nu prin obiecte |
-| Value Objects | `Suma`, `RaportZ`, `Perioada`, `IntervalSold`, `IBAN`, `CIF` ca `@Embeddable` / `@Embedded`, cu `@AttributeOverrides` |
-| Enum-uri | `@Enumerated(EnumType.STRING)` pe toate stările și tipurile |
-| Custom Data Types | `@Convert(MonedaConverter)` (moneda prin codul ISO), `@Convert(YearMonthConverter)` (luna statului de plată) |
-| Câmpuri calculate | `@Transient` (sold scriptic, diferență) |
-| Audit JPA | `@EntityListeners(RegistruCasaAuditListener)` cu `@PrePersist`, `@PreUpdate`, `@PreRemove` |
-
-Modelul nu are ierarhii de clase (tipurile sunt enum-uri), deci nu folosește `@Inheritance`.
-
-### Repository-uri
-
-Câte un Spring Data `JpaRepository` pentru fiecare agregat, în `org.vivias.infrastructure`,
-cu operațiile de căutare cerute de cazurile de utilizare, de exemplu:
-
-| Repository | Operații |
-|---|---|
-| `IPrognozaRepository` | `findByStare`; `@Query findActiveSuprapuse` (regula „o singură prognoză activă pe aceleași zile”) |
-| `IFacturaFurnizorRepository` | `findByIdFurnizorAndNumar`; `@Query findNeachitateCuScadentaIntre` (scadențarul) |
-| `IPlataRepository` | `findByIdFactura`; `findByIdPrognozaSursaAndStare` (anularea plăților la invalidarea prognozei) |
-| `IExtrasContRepository` | `existsByData` (un extras nu se importă de două ori); `@Query findTranzactiiNereconciliate` |
-| `IDepunereNumerarRepository` | `findFirstByStareOrderByDataDesc` (propunerea de ieri se actualizează) |
-| `IRegistruCasaAuditRepository` | jurnalul de audit, în ordinea înregistrării |
-
-`IRegistruCasaRepository`:
-
-| Operație | Tip |
-|---|---|
-| `findByData(LocalDate)` | Queryable Named Operation (un singur registru pe zi) |
-| `findByStare(StareRegistru)` | Queryable Named Operation |
-| `findInchiseInainte(LocalDate)` | `@Query`: zilele închise dinaintea datei, cea mai recentă prima |
-| `findOperatiiByIdRegistru(Long)` | `@Query` cu `JOIN` pe operațiunile registrului |
-
-Serviciile care folosesc repository-ul:
-
-- `PlanningRegistruCasaBusinessWorkflowServiceImpl`: încarcă registrul (`findById`),
-  aplică operația pe agregat, validează, apoi `save`; un registru invalid nu se salvează;
-- `RegistruCasaEntityFactoryBase`: creează registrele (ID generat la salvare) și scrie
-  datele inițiale doar când baza de date e goală;
-- `RegistruCasaDomainServiceImpl`: numărul de operațiuni prin `findOperatiiByIdRegistru`;
-- `AuditingRegistruCasaBusinessWorkflowServiceImpl`: scrie jurnalul de audit în baza de date.
-
-## Teste (33 teste)
-
-Toate testele sunt în același pachet, `src/test/java/org/vivias/tests`.
-
-| Clasă | Sprint | Ce verifică |
-|---|---|---|
-| `Test1_SimpleDomainService` | 2 | datele seed |
-| `Test2_ComputingDomainServices` | 2 | regulile de calcul (User Story 5, card, plafon, monede) |
-| `Test3_BusinessWorkflowService` | 2, 3 | scenariile CU5 pe workflow-ul facade; verifică și ce s-a salvat în baza de date |
-| `Test4_ValidatingDomainService` | 2 | validarea JSR-380 și regulile de agregat |
-| `Test5_AuditedWorkflowService` | 2 | auditarea prin proxy AOP |
-| `Test6_EventWorkflowService` | 2 | workflow-ul pe evenimente |
-| `TestEntityManagerJPA` | 3 | maparea JPA prin `EntityManager` (salvare, citire, JPQL) |
-| `TestRegistruCasaRepository` | 3 | Spring Data: CRUD, operațiile după nume, `@Query`, ștergerea în cascadă |
-| `TestRegistruCasaEntityRepositoryJPA` | 3 | (Bonus) repository-ul cu `EntityManager` |
-| `TestAgregateRepository` | 3 | celelalte agregate, câte un test pe context: salvare, citire, regulile principale, interogările |
-
-Fiecare test își folosește propriile zile (un singur registru pe zi) și nu
-modifică datele seed; testele de repository sunt `@Transactional` (rollback la final).
+| Clasă | Tip | Nr. teste | Ce verifică |
+|---|---|---|---|
+| `TestUnit_SharedAndValueObjects` | Unit pur | 22 | `Suma`, `Perioada`, `CIF`, `IBAN`, `CursBNR`, `Abatere` |
+| `TestUnit_PrognozaPrediction` | Unit pur | 30 | Metode predicție (`DOAR_OBLIGATII`, `MEDIE_MOBILA`, `SEZONALITATE`), calendar, `T+1`, recomandări, MAPE, recomandare metodă |
+| `TestUnit_CasierieSiPlatiDomain` | Unit pur | 22 | Plafoane Legea 70/2015, `AvansSpreDecontare`, `DepunereNumerar`, `IncasareCard`, `Plata`, `FacturaFurnizor`, `ReconciliereDomainService` |
+| `Test1_SimpleDomainService` | Integrare | 3 | `IRegistruCasaDomainService` cu date izolate |
+| `Test2_ComputingDomainServices` | Integrare | 9 | Calcul sold scriptic, diferențe PLUS/MINUS, card exclus, depunere, monede, `SumarView` |
+| `Test3_BusinessWorkflowService` | Integrare | 21 | Scenarii CU5, validare pe toate mutațiile, evenimente (`@RecordApplicationEvents`), rollback tranzacțional |
+| `Test4_ValidatingDomainService` | Integrare | 10 | Reguli JSR-380 și invarianți de agregat + validare prin `DomainEvent` |
+| `Test5_AuditedWorkflowService` | Integrare | 7 | Proxy AOP (câte un test per operațiune auditată + ignorare citire) |
+| `Test6_EventWorkflowService` | Integrare | 7 | Workflow bazat pe `WorkflowCallEvent` / `WorkflowResponseEvent` |
+| `Test7_PrognozaWorkflowService` | Integrare | 12 | Flux CU1–CU4 end-to-end: generare, suprapunere, monitorizare idempotentă, invalidare, închidere + MAPE |
+| `TestEntityManagerJPA` | Persistență | 3 | `EntityManager` (`persist`, `find` după `flush/clear`, JPQL) |
+| `TestRegistruCasaRepository` | Persistență | 8 | `IRegistruCasaRepository`, ordonare, cascade delete, unicitate dată |
+| `TestRegistruCasaEntityRepositoryJPA` | Persistență | 7 | (Bonus) CRUD complet cu `EntityManager` |
+| `TestCasierieRepositories` | Persistență | 5 | `AvansSpreDecontare`, `DepunereNumerar`, `IncasareCard` |
+| `TestPrognozaRepositories` | Persistență | 7 | `Prognoza`, `RealizatZilnic` (idempotență & unicitate), `EvenimentCalendar` |
+| `TestPlatiRepositories` | Persistență | 15 | `Furnizor`, `FacturaFurnizor`, `Plata`, `ObligatieFiscala`, `StatPlata`, `ExtrasCont`, `IncasareAsteptata`, `ScadentarService` |
+| `TestRest1_RegistruCasaDataController` | REST (`RANDOM_PORT`) | 8 | CRUD `/rest/data/registre`, filtrare, `201`/`204`/`404` |
+| `TestRest2_CasierieWorkflowController` | REST-RPC (`RANDOM_PORT`) | 10 | Flux CU5 prin REST + AOP audit, conflict `409`, sumar și plafoane Legea 70/2015 |
+| `TestRest3_PrognozaAndPlatiREST` | REST-RPC (`RANDOM_PORT`) | 10 | Flux CU1–CU4 prognoză, scadențar, furnizori, facturi și plăți bancare |
+| `TestRest4_DataRestAndSecurity` | Data REST & Security | 11 | HAL `/data/**`, căutare după CIF, HTTP Basic `401` și RBAC `403`/`200` |
 
 ## Rulare
 
-Testele (pe H2, fără instalări), din acest folder:
+Testele (pe H2, fără instalări), din folderul `vivias.dam`:
 
 ```bash
 mvn test
 ```
 
-Din IntelliJ: click dreapta pe `AllTests` → *Run*. `mvn test` rulează clasele individual.
+Din IntelliJ: click dreapta pe `AllTests` → *Run*. `mvn test` rulează automat toate cele 20 de clase individuale.
 
-Aplicația pe PostgreSQL: se creează utilizatorul `msd` (parola `msd`), ca în
-`ScriptsDB.txt` din template, apoi se pornește `SpringBootData_ViviasApplication`.
-Tabelele se creează automat la prima pornire (`ddl-auto=update`).
-
-```sql
-CREATE ROLE msd LOGIN PASSWORD 'msd';
-CREATE SCHEMA msd;
-ALTER SCHEMA msd OWNER TO msd;
-```
+Aplicația pe PostgreSQL: se creează rolul `msd` (parola `msd`), sau se setează variabilele de mediu `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, apoi se pornește `SpringBootData_ViviasApplication`.
 
 ## Tehnologii
 
-Java 25, Spring Boot 4.1.1, Spring Data JPA (Hibernate), Jakarta Persistence,
-Bean Validation, Spring Events, Spring AOP, PostgreSQL, H2 (teste), JUnit 5.
+Java 25, Spring Boot 4.1.1 (Web MVC, Data JPA, Data REST, Security), Hibernate 7, Jackson 3,
+Jakarta Persistence, Bean Validation, Spring Events, Spring AOP, PostgreSQL, H2 (teste), JUnit 5.

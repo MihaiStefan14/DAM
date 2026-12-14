@@ -1,4 +1,4 @@
-package org.vivias.domain.casierie;
+package org.vivias.domain.shared;
 
 import java.time.Instant;
 import java.util.UUID;

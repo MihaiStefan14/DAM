@@ -7,8 +7,13 @@ import java.time.temporal.ChronoUnit;
 import jakarta.persistence.Embeddable;
 import jakarta.validation.constraints.NotNull;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 // Shared Kernel (APOO, Figura 6.a): un interval de zile, cu ambele capete incluse
 @Embeddable
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class Perioada implements Serializable {
 
 	@NotNull(message = "Inceputul perioadei este obligatoriu!")
@@ -22,7 +27,8 @@ public class Perioada implements Serializable {
 		super();
 	}
 
-	public Perioada(LocalDate inceput, LocalDate sfarsit) {
+	@JsonCreator
+	public Perioada(@JsonProperty("inceput") LocalDate inceput, @JsonProperty("sfarsit") LocalDate sfarsit) {
 		if (inceput == null || sfarsit == null)
 			throw new IllegalArgumentException("Perioada trebuie sa aiba inceput si sfarsit.");
 		if (sfarsit.isBefore(inceput))

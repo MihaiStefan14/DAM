@@ -2,7 +2,7 @@ package org.vivias.domain.prognoza;
 
 import java.io.Serializable;
 
-import org.vivias.domain.casierie.Suma;
+import org.vivias.domain.shared.Suma;
 
 import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.AttributeOverrides;
@@ -10,8 +10,13 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import jakarta.persistence.Embedded;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 // Value Object (APOO, Figura 6.a): intervalul in care se asteapta soldul unei zile
 @Embeddable
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class IntervalSold implements Serializable {
 
 	@Embedded
@@ -31,7 +36,8 @@ public class IntervalSold implements Serializable {
 		super();
 	}
 
-	public IntervalSold(Suma min, Suma max) {
+	@JsonCreator
+	public IntervalSold(@JsonProperty("min") Suma min, @JsonProperty("max") Suma max) {
 		if (max.esteMaiMicaDecat(min))
 			throw new IllegalArgumentException("Intervalul de sold are maximul sub minim.");
 		this.min = min;

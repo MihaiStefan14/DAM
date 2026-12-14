@@ -5,16 +5,19 @@ import static jakarta.persistence.FetchType.EAGER;
 
 import java.io.Serializable;
 import java.math.BigDecimal;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import org.vivias.domain.casierie.EvenimentDomeniu;
-import org.vivias.domain.casierie.Suma;
+import org.vivias.domain.shared.EvenimentDomeniu;
 import org.vivias.domain.shared.Perioada;
+import org.vivias.domain.shared.Suma;
 
 import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.AttributeOverrides;
@@ -27,8 +30,15 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderColumn;
+import jakarta.persistence.Version;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+
+import com.fasterxml.jackson.annotation.JsonAutoDetect;
+import com.fasterxml.jackson.annotation.JsonAutoDetect.Visibility;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonManagedReference;
+import com.fasterxml.jackson.annotation.JsonRootName;
 
 /*
  * Aggregate Root (APOO, Figura 6.a, Tabelul 2.1): prognoza de trezorerie pe 7, 14 sau 30 de zile.
@@ -36,11 +46,17 @@ import jakarta.validation.constraints.NotNull;
  * CIORNA -> APROBATA -> IN_URMARIRE -> INCHISA; APROBATA / IN_URMARIRE -> INVALIDATA
  */
 @Entity
+@JsonRootName("prognoza")
+@JsonIgnoreProperties(ignoreUnknown = true)
+@JsonAutoDetect(fieldVisibility = Visibility.ANY, getterVisibility = Visibility.NONE, isGetterVisibility = Visibility.NONE, setterVisibility = Visibility.NONE)
 public class Prognoza implements Serializable {
 
 	@Id
 	@GeneratedValue
 	private Long idPrognoza;
+
+	@Version
+	private Long versiune;
 
 	@NotNull(message = "Perioada prognozei este obligatorie!")
 	@Valid
@@ -72,13 +88,17 @@ public class Prognoza implements Serializable {
 	// @OrderColumn: doua liste EAGER in acelasi agregat trebuie sa fie indexate
 	@OneToMany(mappedBy = "prognoza", cascade = ALL, fetch = EAGER, orphanRemoval = true)
 	@OrderColumn(name = "pozitie")
+	@JsonManagedReference("prognoza-zile")
 	private List<ZiPrognozata> zile = new ArrayList<>();
 
 	@OneToMany(mappedBy = "prognoza", cascade = ALL, fetch = EAGER, orphanRemoval = true)
 	@OrderColumn(name = "pozitie")
+	@JsonManagedReference("prognoza-recomandari")
 	private List<RecomandarePlata> recomandari = new ArrayList<>();
 
-	private BigDecimal mape; // [0..1]: eroarea medie procentuala, calculata la inchidere
+	private BigDecimal mape; // [0..1]: eroarea medie procentuala a metodei alese, calculata la inchidere
+	private BigDecimal mapeMedieMobila;
+	private BigDecimal mapeSezonalitate;
 
 	// necesar doar pentru JPA
 	protected Prognoza() {
@@ -95,31 +115,39 @@ public class Prognoza implements Serializable {
 	// Factory: singurul drum spre o prognoza noua, cu cate o zi pentru fiecare data din perioada
 	public static Prognoza creeaza(Perioada perioada, MetodaPrognoza metoda, Suma soldInitial, Suma soldMinim,
 			List<EstimareZi> estimari, List<Scadenta> scadente) {
+		if (perioada == null || metoda == null || soldInitial == null || soldMinim == null)
+			throw new IllegalArgumentException("Perioada, metoda, soldul initial si soldul minim sunt obligatorii.");
+		if (estimari == null || estimari.size() != perioada.numarZile())
+			throw new IllegalArgumentException("Trebuie cate o estimare pentru fiecare zi din perioada.");
+		List<Scadenta> scadenteSigur = scadente == null ? List.of() : scadente;
 		Prognoza prognoza = new Prognoza(perioada, metoda, soldInitial, soldMinim);
 		for (LocalDate data = perioada.getInceput(); !data.isAfter(perioada.getSfarsit()); data = data.plusDays(1))
-			prognoza.zile.add(new ZiPrognozata(data, prognoza.platiDin(scadente, data), prognoza));
+			prognoza.zile.add(new ZiPrognozata(data, prognoza.platiDin(scadenteSigur, data), prognoza));
 		prognoza.aplicaEstimari(estimari);
 		return prognoza;
 	}
 
 	public void schimbaMetoda(MetodaPrognoza metodaNoua, List<EstimareZi> estimari) {
 		verificaStare("schimba metoda", StarePrognoza.CIORNA);
+		if (metodaNoua == null)
+			throw new IllegalArgumentException("Metoda noua este obligatorie.");
+		if (estimari == null || estimari.size() != perioada.numarZile())
+			throw new IllegalArgumentException("Trebuie cate o estimare pentru fiecare zi din perioada.");
 		this.metoda = metodaNoua;
 		aplicaEstimari(estimari);
 	}
 
 	// CU2: recomandarile si evenimentele se salveaza impreuna cu prognoza aprobata
+	// DeficitPrognozatEvent se emite o singura data daca cel putin o zi ramane sub soldMinim
 	public List<EvenimentDomeniu> aproba(List<Scadenta> scadente) {
 		verificaStare("aproba", StarePrognoza.CIORNA);
-		calculeazaRecomandari(scadente);
+		Optional<DeficitPrognozatEvent> deficit = calculeazaRecomandari(scadente == null ? List.of() : scadente);
 		this.stare = StarePrognoza.APROBATA;
 
 		List<EvenimentDomeniu> evenimente = new ArrayList<>();
 		evenimente.add(new RecomandariPlataEvent(idPrognoza,
 				recomandari.stream().map(RecomandarePlata::catreDto).toList()));
-		for (ZiPrognozata zi : zile)
-			if (zi.isDeficit())
-				evenimente.add(new DeficitPrognozatEvent(idPrognoza, zi.getData(), soldMinim.scade(zi.getSoldEstimat())));
+		deficit.ifPresent(evenimente::add);
 		return evenimente;
 	}
 
@@ -151,6 +179,8 @@ public class Prognoza implements Serializable {
 
 	public PrognozaInvalidataEvent invalideaza(String motiv) {
 		verificaStare("invalida", StarePrognoza.APROBATA, StarePrognoza.IN_URMARIRE);
+		if (motiv == null || motiv.isBlank())
+			throw new IllegalArgumentException("Motivul invalidarii este obligatoriu.");
 		this.stare = StarePrognoza.INVALIDATA;
 		return new PrognozaInvalidataEvent(idPrognoza, motiv);
 	}
@@ -160,8 +190,23 @@ public class Prognoza implements Serializable {
 		verificaStare("inchide", StarePrognoza.IN_URMARIRE);
 		if (zile.get(zile.size() - 1).getVanzariRealizate() == null)
 			throw new IllegalStateException("Prognoza " + idPrognoza + " se inchide doar dupa ultima zi monitorizata.");
-		this.mape = mapePeMetode.get(metoda);
+		this.mape = (metoda == MetodaPrognoza.DOAR_OBLIGATII || mapePeMetode == null) ? null
+				: mapePeMetode.get(metoda);
+		if (mapePeMetode != null) {
+			this.mapeMedieMobila = mapePeMetode.get(MetodaPrognoza.MEDIE_MOBILA);
+			this.mapeSezonalitate = mapePeMetode.get(MetodaPrognoza.SEZONALITATE);
+		}
 		this.stare = StarePrognoza.INCHISA;
+	}
+
+	public BigDecimal getMapePentruMetoda(MetodaPrognoza metodaCautata) {
+		if (metodaCautata == MetodaPrognoza.MEDIE_MOBILA)
+			return mapeMedieMobila != null ? mapeMedieMobila
+					: (metoda == MetodaPrognoza.MEDIE_MOBILA ? mape : null);
+		if (metodaCautata == MetodaPrognoza.SEZONALITATE)
+			return mapeSezonalitate != null ? mapeSezonalitate
+					: (metoda == MetodaPrognoza.SEZONALITATE ? mape : null);
+		return null;
 	}
 
 	public boolean seSuprapuneCu(Perioada alta) {
@@ -175,13 +220,79 @@ public class Prognoza implements Serializable {
 			sold = zi.actualizeazaSold(sold, soldMinim);
 	}
 
-	// recomandare doar pentru facturile cu scadenta in perioada, cel tarziu la scadenta
-	private void calculeazaRecomandari(List<Scadenta> scadente) {
+	/*
+	 * CU2: recomandare pentru facturile cu scadenta in perioada:
+	 * - implicit cu o zi lucratoare inainte de scadenta (ca transferul sa ajunga la timp);
+	 * - daca acea zi ar cobori soldul sub minim, se amana pana cel tarziu la scadenta;
+	 * - daca nici la scadenta nu se poate evita deficitul, se intoarce o singura data DeficitPrognozatEvent.
+	 */
+	private Optional<DeficitPrognozatEvent> calculeazaRecomandari(List<Scadenta> scadente) {
 		recomandari.clear();
-		for (Scadenta scadenta : scadente)
-			if (scadenta.idFactura() != null && perioada.contine(scadenta.data()))
-				recomandari.add(new RecomandarePlata(scadenta.idFactura(), scadenta.suma(), scadenta.data(),
-						scadenta.data(), this));
+
+		// platile fixe (fara idFactura: chirie, salarii, taxe) raman pe datele lor fixe
+		Map<LocalDate, Suma> platiSimulare = new HashMap<>();
+		for (Scadenta s : scadente)
+			if (s.idFactura() == null && perioada.contine(s.data()))
+				platiSimulare.merge(s.data(), s.suma(), Suma::aduna);
+
+		List<Scadenta> facturi = scadente.stream()
+				.filter(s -> s.idFactura() != null && perioada.contine(s.data()))
+				.sorted(Comparator.comparing(Scadenta::data))
+				.toList();
+
+		for (Scadenta factura : facturi) {
+			LocalDate dataImplicita = ziLucratoareAnterioara(factura.data());
+			if (dataImplicita.isBefore(perioada.getInceput()))
+				dataImplicita = factura.data();
+
+			LocalDate dataAleasa = factura.data();
+			for (LocalDate candidat = dataImplicita; !candidat.isAfter(factura.data()); candidat = candidat.plusDays(1)) {
+				if (!perioada.contine(candidat))
+					continue;
+				if (ramanePesteSoldMinim(platiSimulare, candidat, factura.data(), factura.suma())) {
+					dataAleasa = candidat;
+					break;
+				}
+			}
+			platiSimulare.merge(dataAleasa, factura.suma(), Suma::aduna);
+			recomandari.add(new RecomandarePlata(factura.idFactura(), factura.suma(), factura.data(),
+					dataAleasa, this));
+		}
+
+		// verificare finala a lantului de solduri (inclusiv zile cu alte obligatii) -> un singur DeficitPrognozatEvent
+		Suma sold = soldInitial;
+		for (ZiPrognozata zi : zile) {
+			Suma platiZi = platiSimulare.containsKey(zi.getData()) ? platiSimulare.get(zi.getData())
+					: (facturi.isEmpty() ? zi.getPlatiCunoscute() : Suma.zero(soldInitial.getMoneda()));
+			sold = sold.aduna(zi.getIncasariEstimate()).scade(platiZi);
+			if (sold.esteMaiMicaDecat(soldMinim))
+				return Optional.of(new DeficitPrognozatEvent(idPrognoza, zi.getData(), soldMinim.scade(sold)));
+		}
+		return Optional.empty();
+	}
+
+	private boolean ramanePesteSoldMinim(Map<LocalDate, Suma> platiCurente, LocalDate candidat, LocalDate scadenta,
+			Suma sumaFactura) {
+		Suma sold = soldInitial;
+		for (ZiPrognozata zi : zile) {
+			LocalDate d = zi.getData();
+			if (d.isAfter(scadenta))
+				break;
+			Suma platiZi = platiCurente.getOrDefault(d, Suma.zero(soldInitial.getMoneda()));
+			if (d.equals(candidat))
+				platiZi = platiZi.aduna(sumaFactura);
+			sold = sold.aduna(zi.getIncasariEstimate()).scade(platiZi);
+			if (!d.isBefore(candidat) && sold.esteMaiMicaDecat(soldMinim))
+				return false;
+		}
+		return true;
+	}
+
+	private static LocalDate ziLucratoareAnterioara(LocalDate data) {
+		LocalDate d = data.minusDays(1);
+		while (d.getDayOfWeek() == DayOfWeek.SATURDAY || d.getDayOfWeek() == DayOfWeek.SUNDAY)
+			d = d.minusDays(1);
+		return d;
 	}
 
 	// vanzari realizate cumulate vs. prognozate cumulate, pana la data inclusiv
@@ -225,6 +336,10 @@ public class Prognoza implements Serializable {
 		return idPrognoza;
 	}
 
+	public Long getVersiune() {
+		return versiune;
+	}
+
 	public Perioada getPerioada() {
 		return perioada;
 	}
@@ -255,6 +370,14 @@ public class Prognoza implements Serializable {
 
 	public BigDecimal getMape() {
 		return mape;
+	}
+
+	public BigDecimal getMapeMedieMobila() {
+		return mapeMedieMobila;
+	}
+
+	public BigDecimal getMapeSezonalitate() {
+		return mapeSezonalitate;
 	}
 
 	@Override

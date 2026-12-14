@@ -6,7 +6,6 @@ import java.util.Collection;
 import java.util.List;
 import java.util.logging.Logger;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 import org.vivias.domain.casierie.RegistruCasa;
@@ -19,14 +18,14 @@ import jakarta.persistence.EntityManager;
 @Transactional
 public class RegistruCasaEntityRepositoryJPA implements IRegistruCasaEntityRepository {
 
-	private static Logger logger = Logger.getLogger(RegistruCasaEntityRepositoryJPA.class.getName());
+	private static final Logger logger = Logger.getLogger(RegistruCasaEntityRepositoryJPA.class.getName());
 
-	public RegistruCasaEntityRepositoryJPA() {
+	private final EntityManager em;
+
+	public RegistruCasaEntityRepositoryJPA(EntityManager em) {
+		this.em = em;
 		logger.info(">>> BEAN: RegistruCasaEntityRepositoryJPA instantiated!");
 	}
-
-	@Autowired
-	private EntityManager em;
 
 	@Override
 	public RegistruCasa getById(Long id) {

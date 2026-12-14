@@ -2,6 +2,8 @@ package org.vivias.domain.casierie;
 
 import java.time.LocalDateTime;
 
+import org.vivias.domain.shared.Suma;
+
 import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.AttributeOverrides;
 import jakarta.persistence.Column;
@@ -13,6 +15,10 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+import com.fasterxml.jackson.annotation.JsonAutoDetect;
+import com.fasterxml.jackson.annotation.JsonAutoDetect.Visibility;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
 /**
  * Domain Entity View folosita de serviciul de auditare AOP (analog
  * ProjectAuditView din modelul msd.t2_c4.spring_domain). Corespunde
@@ -21,6 +27,8 @@ import jakarta.persistence.Table;
  */
 @Entity
 @Table(name = "RegistruCasaAudit")
+@JsonIgnoreProperties(ignoreUnknown = true)
+@JsonAutoDetect(fieldVisibility = Visibility.ANY, getterVisibility = Visibility.NONE, isGetterVisibility = Visibility.NONE, setterVisibility = Visibility.NONE)
 public class RegistruCasaAuditView {
 
 	@Id

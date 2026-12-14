@@ -17,8 +17,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import org.vivias.application.rest.dto.RegistruCasaCreateDTO;
-import org.vivias.application.rest.dto.RegistruCasaUpdateDTO;
+import org.vivias.application.rest.dto.CasierieDTOs;
 import org.vivias.domain.casierie.RegistruCasa;
 import org.vivias.domain.casierie.StareRegistru;
 import org.vivias.domain.services.ICalculatingRegistruCasaDomainService;
@@ -85,7 +84,7 @@ public class RegistruCasaRESTDataController {
 
 	@PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
 	@ResponseStatus(HttpStatus.CREATED)
-	public RegistruCasa create(@RequestBody RegistruCasaCreateDTO dto) {
+	public RegistruCasa create(@RequestBody CasierieDTOs.CreateRegistru dto) {
 		if (dto.data() == null || dto.soldDeschidere() == null) {
 			throw new IllegalArgumentException("Data si soldul de deschidere sunt obligatorii.");
 		}
@@ -99,7 +98,7 @@ public class RegistruCasaRESTDataController {
 	}
 
 	@PutMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
-	public RegistruCasa updateSoldDeschidere(@PathVariable("id") Long id, @RequestBody RegistruCasaUpdateDTO dto) {
+	public RegistruCasa updateSoldDeschidere(@PathVariable("id") Long id, @RequestBody CasierieDTOs.UpdateRegistru dto) {
 		RegistruCasa registru = registruRepository.findById(id)
 				.orElseThrow(() -> new NoSuchElementException("Registrul de casa " + id + " nu exista!"));
 		if (registru.getStare() != StareRegistru.DESCHIS) {

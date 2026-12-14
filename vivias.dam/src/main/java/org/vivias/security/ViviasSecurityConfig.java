@@ -32,24 +32,18 @@ public class ViviasSecurityConfig {
 				.authorizeHttpRequests(authorize -> authorize
 						.requestMatchers(HttpMethod.POST, "/rest/service/casierie/registre/*/aproba-regularizare")
 						.hasAuthority("ADMIN")
-						.requestMatchers(HttpMethod.POST, "/rest/data/plati/*/aproba")
-						.hasAuthority("ADMIN")
-						.requestMatchers(HttpMethod.DELETE, "/rest/data/registre/**")
+						.requestMatchers(HttpMethod.DELETE, "/rest/data/**", "/data/**")
 						.hasAuthority("ADMIN")
 						.requestMatchers("/rest/service/casierie/**", "/rest/data/registre/**", "/data/registre/**")
 						.hasAnyAuthority("ADMIN", "VANZATOR", "CONTABIL")
-						.requestMatchers("/rest/service/prognoza/**", "/rest/data/prognoze/**", "/data/prognoze/**")
-						.hasAnyAuthority("ADMIN", "CONTABIL")
 						.requestMatchers(
-								"/rest/service/plati/**",
-								"/rest/data/plati/**",
-								"/rest/data/furnizori/**",
-								"/rest/data/facturi/**",
+								"/rest/service/prognoza/**",
+								"/data/prognoze/**",
 								"/data/plati/**",
 								"/data/furnizori/**",
-								"/data/facturi/**")
-						.hasAnyAuthority("ADMIN", "CONTABIL")
-						.requestMatchers("/data", "/data/**")
+								"/data/facturi/**",
+								"/data",
+								"/data/**")
 						.hasAnyAuthority("ADMIN", "CONTABIL")
 						.anyRequest().authenticated())
 				.httpBasic(Customizer.withDefaults())

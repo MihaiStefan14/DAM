@@ -159,7 +159,7 @@ public class Prognoza implements Serializable {
 		verificaStare("inregistra realizatul", StarePrognoza.IN_URMARIRE);
 		zi(data).inregistreazaRealizat(vanzari, sold, incompleta);
 
-		if (sold != null && sold.esteMaiMicaDecat(soldMinim))
+		if (!incompleta && sold != null && sold.esteMaiMicaDecat(soldMinim))
 			return Optional.of(new AbatereDepasitaEvent(idPrognoza, data, null, "Sold sub soldul minim"));
 		if (metoda == MetodaPrognoza.DOAR_OBLIGATII) // fara vanzari prognozate: conteaza doar soldul
 			return Optional.empty();

@@ -14,24 +14,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import org.vivias.application.rest.dto.AprobareRegularizareRequestDTO;
-import org.vivias.application.rest.dto.IdResponseDTO;
-import org.vivias.application.rest.dto.InchidereZiRequestDTO;
-import org.vivias.application.rest.dto.JustificareDiferentaRequestDTO;
-import org.vivias.application.rest.dto.OperatiuneCasaRequestDTO;
-import org.vivias.application.rest.dto.OperatiuneIdDTO;
-import org.vivias.application.rest.dto.RaportZRequestDTO;
-import org.vivias.application.rest.dto.RegistruCasaCreateDTO;
-import org.vivias.application.rest.dto.StareRegistruDTO;
-import org.vivias.application.rest.dto.VerificarePlataPlafonRequestDTO;
-import org.vivias.application.rest.dto.VerificareSoldPlafonRequestDTO;
-import org.vivias.application.rest.dto.VerificareSoldPlafonResponseDTO;
+import org.vivias.application.rest.dto.CasierieDTOs;
 import org.vivias.application.services.IPlanningRegistruCasaBusinessWorkflowService;
 import org.vivias.domain.casierie.PlafoaneNumerar;
 import org.vivias.domain.casierie.RegistruCasaAuditView;
 import org.vivias.domain.casierie.RegistruCasaSumarView;
 import org.vivias.domain.casierie.RezultatVerificare;
-import org.vivias.domain.casierie.StareRegistru;
 import org.vivias.domain.services.IAuditingRegistruCasaBusinessWorkflowService;
 import org.vivias.domain.services.IVerificarePlafoaneDomainService;
 import org.vivias.domain.shared.Suma;
@@ -59,20 +47,20 @@ public class CasierieWorkflowRESTController {
 
 	@PostMapping(value = "/registre/initial", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
 	@ResponseStatus(HttpStatus.CREATED)
-	public IdResponseDTO deschideInitial(@RequestBody RegistruCasaCreateDTO dto) {
+	public CasierieDTOs.IdResp deschideInitial(@RequestBody CasierieDTOs.CreateRegistru dto) {
 		Moneda moneda = dto.moneda() != null ? dto.moneda() : Moneda.RON;
 		Suma sold = dto.soldDeschidere() != null ? new Suma(dto.soldDeschidere(), moneda) : null;
-		return new IdResponseDTO(workflowService.deschideRegistruInitial(dto.data(), sold));
+		return new CasierieDTOs.IdResp(workflowService.deschideRegistruInitial(dto.data(), sold));
 	}
 
 	@PostMapping(value = "/registre/deschide", produces = MediaType.APPLICATION_JSON_VALUE)
 	@ResponseStatus(HttpStatus.CREATED)
-	public IdResponseDTO deschideUrmator(@RequestParam("data") LocalDate data) {
-		return new IdResponseDTO(workflowService.deschideRegistru(data));
+	public CasierieDTOs.IdResp deschideUrmator(@RequestParam("data") LocalDate data) {
+		return new CasierieDTOs.IdResp(workflowService.deschideRegistru(data));
 	}
 
 	@PostMapping(value = "/registre/{id}/raport-z", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
-	public Suma ataseazaRaportZ(@PathVariable("id") Long id, @RequestBody RaportZRequestDTO dto) {
+	public Suma ataseazaRaportZ(@PathVariable("id") Long id, @RequestBody CasierieDTOs.RaportZReq dto) {
 		Suma card = dto.vanzariCard() != null ? Suma.lei(dto.vanzariCard()) : null;
 		Suma numerar = dto.vanzariNumerar() != null ? Suma.lei(dto.vanzariNumerar()) : null;
 		return workflowService.ataseazaRaportZ(id, dto.numarRaport(), card, numerar);
@@ -80,28 +68,29 @@ public class CasierieWorkflowRESTController {
 
 	@PostMapping(value = "/registre/{id}/operatiuni", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
 	@ResponseStatus(HttpStatus.CREATED)
-	public OperatiuneIdDTO inregistreazaOperatiune(@PathVariable("id") Long id, @RequestBody OperatiuneCasaRequestDTO dto) {
+	public CasierieDTOs.OperatiuneIdResp inregistreazaOperatiune(@PathVariable("id") Long id,
+			@RequestBody CasierieDTOs.OperatiuneReq dto) {
 		Suma suma = dto.suma() != null ? Suma.lei(dto.suma()) : null;
-		return new OperatiuneIdDTO(workflowService.inregistreazaOperatiune(id, dto.tip(), suma, dto.document()));
+		return new CasierieDTOs.OperatiuneIdResp(
+				workflowService.inregistreazaOperatiune(id, dto.tip(), suma, dto.document()));
 	}
 
 	@PostMapping(value = "/registre/{id}/inchide", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
-	public StareRegistruDTO inchideZi(@PathVariable("id") Long id, @RequestBody InchidereZiRequestDTO dto) {
+	public CasierieDTOs.StareResp inchideZi(@PathVariable("id") Long id, @RequestBody CasierieDTOs.InchidereReq dto) {
 		Suma soldFaptic = dto.soldFaptic() != null ? Suma.lei(dto.soldFaptic()) : null;
-		StareRegistru stare = workflowService.inchideZi(id, soldFaptic);
-		return new StareRegistruDTO(stare);
+		return new CasierieDTOs.StareResp(workflowService.inchideZi(id, soldFaptic));
 	}
 
 	@PostMapping(value = "/registre/{id}/justifica", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
-	public StareRegistruDTO justificaDiferenta(@PathVariable("id") Long id,
-			@RequestBody JustificareDiferentaRequestDTO dto) {
-		return new StareRegistruDTO(workflowService.justificaDiferenta(id, dto.notaExplicativa()));
+	public CasierieDTOs.StareResp justificaDiferenta(@PathVariable("id") Long id,
+			@RequestBody CasierieDTOs.JustificareReq dto) {
+		return new CasierieDTOs.StareResp(workflowService.justificaDiferenta(id, dto.notaExplicativa()));
 	}
 
 	@PostMapping(value = "/registre/{id}/aproba-regularizare", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
-	public StareRegistruDTO aprobaRegularizare(@PathVariable("id") Long id,
-			@RequestBody AprobareRegularizareRequestDTO dto) {
-		return new StareRegistruDTO(workflowService.aprobaRegularizareSiFinalizeaza(id, dto.idAdministrator()));
+	public CasierieDTOs.StareResp aprobaRegularizare(@PathVariable("id") Long id,
+			@RequestBody CasierieDTOs.AprobareReq dto) {
+		return new CasierieDTOs.StareResp(workflowService.aprobaRegularizareSiFinalizeaza(id, dto.idAdministrator()));
 	}
 
 	@GetMapping(value = "/registre/{id}/sumar", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -117,7 +106,7 @@ public class CasierieWorkflowRESTController {
 	}
 
 	@PostMapping(value = "/plafoane/verifica-plata", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
-	public RezultatVerificare verificaPlata(@RequestBody VerificarePlataPlafonRequestDTO dto) {
+	public RezultatVerificare verificaPlata(@RequestBody CasierieDTOs.VerificarePlataReq dto) {
 		return plafoaneService.verificaPlataNumerar(
 				Suma.lei(dto.sumaNoua()),
 				Suma.lei(dto.totalDejaPlatitFurnizorAzi()),
@@ -126,10 +115,10 @@ public class CasierieWorkflowRESTController {
 	}
 
 	@PostMapping(value = "/plafoane/verifica-sold", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
-	public VerificareSoldPlafonResponseDTO verificaSold(@RequestBody VerificareSoldPlafonRequestDTO dto) {
+	public CasierieDTOs.VerificareSoldResp verificaSold(@RequestBody CasierieDTOs.VerificareSoldReq dto) {
 		Suma soldFinal = Suma.lei(dto.soldFinal());
 		RezultatVerificare r = plafoaneService.verificaSoldFinalCasa(soldFinal, plafoane);
 		Suma deDepus = plafoaneService.sumaDeDepus(soldFinal, plafoane);
-		return new VerificareSoldPlafonResponseDTO(r.permisa(), r.maximNumerar(), r.motiv(), deDepus);
+		return new CasierieDTOs.VerificareSoldResp(r.permisa(), r.maximNumerar(), r.motiv(), deDepus);
 	}
 }

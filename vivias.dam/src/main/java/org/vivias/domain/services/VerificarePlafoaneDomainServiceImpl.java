@@ -1,9 +1,6 @@
 package org.vivias.domain.services;
 
-import java.util.List;
-
 import org.springframework.stereotype.Service;
-import org.vivias.domain.casierie.AvansSpreDecontare;
 import org.vivias.domain.casierie.PlafoaneNumerar;
 import org.vivias.domain.casierie.RezultatVerificare;
 import org.vivias.domain.shared.Suma;
@@ -38,28 +35,6 @@ public class VerificarePlafoaneDomainServiceImpl implements IVerificarePlafoaneD
 							+ " în numerar (Legea nr. 70/2015).");
 
 		return new RezultatVerificare(true, maximNumerar, null);
-	}
-
-	@Override
-	public RezultatVerificare verificaPlataDinAvans(Suma sumaNoua, List<AvansSpreDecontare> avansuriPersoanaAzi,
-			PlafoaneNumerar plafoane) {
-		if (sumaNoua == null || sumaNoua.semn() <= 0)
-			throw new IllegalArgumentException("Suma avansului trebuie sa fie pozitiva!");
-		if (plafoane == null)
-			throw new IllegalArgumentException("Parametrii de plafoane sunt obligatorii!");
-
-		Suma dejaAcordat = Suma.zero(sumaNoua.getMoneda());
-		if (avansuriPersoanaAzi != null)
-			for (AvansSpreDecontare avans : avansuriPersoanaAzi)
-				dejaAcordat = dejaAcordat.aduna(avans.getSuma());
-
-		Suma maximPermis = maximPozitiv(plafoane.getAvansPersoanaZi().scade(dejaAcordat));
-		if (plafoane.getAvansPersoanaZi().esteMaiMicaDecat(dejaAcordat.aduna(sumaNoua)))
-			return new RezultatVerificare(false, maximPermis,
-					"Depășește plafonul zilnic de " + plafoane.getAvansPersoanaZi().formatata()
-							+ " pentru avansuri pe persoană (Legea nr. 70/2015).");
-
-		return new RezultatVerificare(true, maximPermis, null);
 	}
 
 	@Override

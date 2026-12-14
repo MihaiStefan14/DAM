@@ -7,6 +7,7 @@ import java.util.UUID;
 import org.vivias.domain.prognoza.MetodaPrognoza;
 import org.vivias.domain.prognoza.StarePrognoza;
 
+// DTO-uri grupate (request/response) pentru endpoint-urile REST de Prognoza trezoreriei (CU1-CU4).
 public final class PrognozaDTOs {
 
 	private PrognozaDTOs() {

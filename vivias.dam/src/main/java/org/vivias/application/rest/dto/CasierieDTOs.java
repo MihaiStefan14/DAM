@@ -8,6 +8,7 @@ import org.vivias.domain.casierie.TipOperatiune;
 import org.vivias.domain.shared.Suma;
 import org.vivias.domain.shared.Suma.Moneda;
 
+// DTO-uri grupate (request/response) pentru endpoint-urile REST de Casierie si plafoane Legea nr. 70/2015.
 public final class CasierieDTOs {
 
 	private CasierieDTOs() {

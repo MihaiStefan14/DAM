@@ -25,6 +25,7 @@ import org.vivias.domain.services.IVerificarePlafoaneDomainService;
 import org.vivias.domain.shared.Suma;
 import org.vivias.domain.shared.Suma.Moneda;
 
+// Serviciu REST-RPC pentru fluxul CU5 (conectat la proxy-ul AOP auditat) si verificari plafoane Legea nr. 70/2015.
 @RestController
 @RequestMapping("/rest/service/casierie")
 public class CasierieWorkflowRESTController {

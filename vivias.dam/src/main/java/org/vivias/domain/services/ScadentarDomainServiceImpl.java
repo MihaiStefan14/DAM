@@ -22,6 +22,7 @@ import org.vivias.infrastructure.IFacturaFurnizorRepository;
 import org.vivias.infrastructure.IObligatieFiscalaRepository;
 import org.vivias.infrastructure.IStatPlataRepository;
 
+// Serviciu de domeniu care unifica facturile, obligatiile fiscale si salariile in scadente, muta weekendul pe luni si converteste EUR.
 @Service
 public class ScadentarDomainServiceImpl implements IScadentarDomainService {
 

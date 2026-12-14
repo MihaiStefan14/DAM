@@ -22,8 +22,8 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 /**
  * Value Object: raportul fiscal Z de inchidere zilnica al casei de marcat (AMEF).
  * Odata tiparit nu se mai schimba, deci e imutabil (APOO, Figura 6.b).
- * Vanzarile in numerar intra in casa; cele pe card merg la banca (IncasareCard,
- * "In decontare"), deci NU intra in soldul casei.
+ * Vanzarile in numerar intra in casa; cele pe card merg la banca (decontare T+1 zi lucratoare),
+ * deci NU intra in soldul casei.
  */
 @Embeddable
 @JsonIgnoreProperties(ignoreUnknown = true)

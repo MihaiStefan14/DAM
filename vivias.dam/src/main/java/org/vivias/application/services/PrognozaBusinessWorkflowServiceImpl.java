@@ -32,6 +32,7 @@ import org.vivias.infrastructure.IEvenimentCalendarRepository;
 import org.vivias.infrastructure.IPrognozaRepository;
 import org.vivias.infrastructure.IRealizatZilnicRepository;
 
+// Serviciu tranzactional de aplicatie pentru Prognoza (CU1-CU4): generare, aprobare, realizat idempotent si MAPE.
 @Service
 @Transactional
 public class PrognozaBusinessWorkflowServiceImpl implements IPrognozaBusinessWorkflowService {

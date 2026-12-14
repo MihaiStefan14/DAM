@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.time.LocalDate;
-import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,9 +24,6 @@ import org.vivias.domain.plati.IBAN;
 import org.vivias.domain.shared.Suma;
 import org.vivias.infrastructure.IFurnizorRepository;
 import org.vivias.infrastructure.IRegistruCasaRepository;
-
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.annotation.JsonProperty;
 
 /*
  * Teste pentru Spring Data REST HAL (/data/**) si Spring Security (401, 403 RBAC/GDPR).
@@ -57,17 +53,7 @@ public class Test6_DataRestAndSecurity {
 		h.setBasicAuth("vanzator", "vanzator123");
 	}
 
-	@JsonIgnoreProperties(ignoreUnknown = true)
-	static class RegistreHalDTO {
-		@JsonProperty("_embedded")
-		public Embedded embedded;
-
-		@JsonIgnoreProperties(ignoreUnknown = true)
-		static class Embedded {
-			public List<RegistruCasa> registre;
-		}
-	}
-
+	// Data REST (/data/**) expune ID-ul entitatii, functioneaza fara ciclu JSON si raspunde la /search/byCif.
 	@Test
 	void dataRest_halExpuneIdSiFaraCicluJson() {
 		RegistruCasa r = new RegistruCasa(null, LocalDate.of(2043, 1, 10), Suma.lei(500));
@@ -77,12 +63,10 @@ public class Test6_DataRestAndSecurity {
 		Furnizor f = furnizorRepository.save(
 				new Furnizor(new CIF("RO4000011"), "Furnizor HAL", new IBAN(IBAN_VALID), 14));
 		try {
-			RegistreHalDTO hal = restClient.get()
-					.uri(baseRoot() + "/data/registre").headers(this::authVanzator)
-					.retrieve().body(RegistreHalDTO.class);
-			Long idReg = r.getIdRegistru();
-			RegistruCasa extras = hal.embedded.registre.stream()
-					.filter(item -> idReg.equals(item.getIdRegistru())).findFirst().orElseThrow();
+			RegistruCasa extras = restClient.get()
+					.uri(baseRoot() + "/data/registre/search/byData?data=2043-01-10").headers(this::authVanzator)
+					.retrieve().body(RegistruCasa.class);
+			assertEquals(r.getIdRegistru(), extras.getIdRegistru());
 			assertEquals(2, extras.getOperatii().size());
 
 			Furnizor gasit = restClient.get()
@@ -95,6 +79,7 @@ public class Test6_DataRestAndSecurity {
 		}
 	}
 
+	// Cererile neautentificate sau cu parola gresita primesc 401 Unauthorized.
 	@Test
 	void security_neautentificatReturneaza401() {
 		assertEquals(HttpStatus.UNAUTHORIZED, restClient.get()
@@ -105,6 +90,7 @@ public class Test6_DataRestAndSecurity {
 				.exchange((req, res) -> res.getStatusCode()));
 	}
 
+	// Rolul VANZATOR primeste 403 Forbidden pe GDPR (/data/furnizori), Prognoza si aprobari ADMIN.
 	@Test
 	void security_vanzatorBlocat403LaFurnizoriGDPRSiAprobareAdmin() {
 		RegistruCasa r = new RegistruCasa(null, LocalDate.of(2043, 1, 15), Suma.lei(500));
@@ -130,6 +116,7 @@ public class Test6_DataRestAndSecurity {
 		}
 	}
 
+	// Rolul CONTABIL nu poate sterge registre nici pe controllerul REST, nici prin Data REST (403 Forbidden).
 	@Test
 	void security_contabilBlocat403LaDeleteRestSiDataRest() {
 		RegistruCasa r = registruRepository.save(new RegistruCasa(null, LocalDate.of(2043, 1, 20), Suma.lei(200)));

@@ -68,12 +68,14 @@ public class Test1_Unit_DomainAndPrognoza {
 		return p;
 	}
 
+	// Rotunjirea la 2 zecimale HALF_UP si interzicerea operatiilor intre monede diferite (RON vs. EUR).
 	@Test
 	void suma_rotunjesteHalfUpSiRefuzaMonedeDiferite() {
 		assertEquals(new BigDecimal("12.35"), new Suma(new BigDecimal("12.345"), Moneda.RON).getValoare());
 		assertThrows(IllegalArgumentException.class, () -> Suma.lei(100).aduna(Suma.euro("20")));
 	}
 
+	// Validarea codului fiscal (CIF, cheia 753217532) si a contului IBAN (mod 97 == 1).
 	@Test
 	void cifSiIban_respingeCoduriInvalide() {
 		assertEquals("18547290", new CIF("RO18547290").getValoare());
@@ -81,6 +83,7 @@ public class Test1_Unit_DomainAndPrognoza {
 		assertThrows(IllegalArgumentException.class, () -> new IBAN("RO00AAAA1B31007593840000"));
 	}
 
+	// Plafoane Legea nr. 70/2015 (5.000 lei/furnizor, 50.000 lei sold final) + propunerea de depunere peste 2.000 lei.
 	@Test
 	void plafoaneLegea70_respingePlataPeste5000SiCalculeazaDepunere() {
 		assertFalse(plafoaneService
@@ -89,6 +92,7 @@ public class Test1_Unit_DomainAndPrognoza {
 		assertFalse(plafoaneService.verificaSoldFinalCasa(Suma.lei(50001), plafoane).permisa());
 	}
 
+	// Metoda MEDIE_MOBILA pe ultimele 8 saptamani pentru aceeasi zi a saptamanii.
 	@Test
 	void medieMobila_calculeazaPe8SaptamaniPeZiuaSaptamanii() {
 		LocalDate start = LocalDate.of(2026, 11, 2);
@@ -98,6 +102,7 @@ public class Test1_Unit_DomainAndPrognoza {
 		assertEquals(Suma.lei(1000), estimari.get(0).vanzari());
 	}
 
+	// Refuzul metodei MEDIE_MOBILA cand istoricul este sub 8 saptamani.
 	@Test
 	void medieMobila_refuzaSub8Saptamani() {
 		LocalDate start = LocalDate.of(2026, 11, 2);
@@ -106,6 +111,7 @@ public class Test1_Unit_DomainAndPrognoza {
 				new Perioada(start, start.plusDays(6)), MetodaPrognoza.MEDIE_MOBILA, istoricScurt, List.of()));
 	}
 
+	// Metoda SEZONALITATE pe 15 luni istoric, ajustata cu evolutia ultimelor 3 luni (+20%).
 	@Test
 	void sezonalitate_aplicaTrend3LuniPe15Luni() {
 		LocalDate start = LocalDate.of(2026, 11, 2);
@@ -117,6 +123,7 @@ public class Test1_Unit_DomainAndPrognoza {
 		assertEquals(Suma.lei(1200), estimari.get(0).vanzari());
 	}
 
+	// Ziua MALL_INCHIS are 0 vanzari estimate, dar obligatiile de plata (chirie) raman in sold.
 	@Test
 	void calendar_mallInchisZeroVanzariDarObligatiileRaman() {
 		LocalDate start = LocalDate.of(2026, 11, 2);
@@ -133,6 +140,7 @@ public class Test1_Unit_DomainAndPrognoza {
 		assertEquals(Suma.lei(3000), p.getZile().get(1).getSoldEstimat());
 	}
 
+	// Cardul din vineri-duminica intra in T+1 zi lucratoare (luni), net de comisionul de 1.50%.
 	@Test
 	void decontareCard_intraInTPlus1ZiLucratoareNetDeComision() {
 		LocalDate vineri = LocalDate.of(2026, 11, 6);
@@ -143,6 +151,7 @@ public class Test1_Unit_DomainAndPrognoza {
 		assertEquals(Suma.lei(2955), estimari.get(3).incasariNete()); // vineri+sambata+duminica -> luni net 1.50%
 	}
 
+	// Recomandarea implicita T-1 se amana pana cel tarziu la scadenta daca ar cobori soldul sub soldMinim.
 	@Test
 	void recomandarePlata_amanaDinTMinus1LaDeficitPanaLaScadenta() {
 		LocalDate start = LocalDate.of(2026, 11, 2);
@@ -161,6 +170,7 @@ public class Test1_Unit_DomainAndPrognoza {
 		assertEquals(0, events.stream().filter(DeficitPrognozatEvent.class::isInstance).count());
 	}
 
+	// Alerta de abatere pe cumulat (> 15% si > 500 lei) sau la coborarea soldului sub soldMinim.
 	@Test
 	void abatere_alerteazaPeste15ProcentSi500LeiSauSoldSubMinim() {
 		Perioada perioada = new Perioada(LocalDate.of(2026, 11, 2), LocalDate.of(2026, 11, 4));
@@ -175,6 +185,7 @@ public class Test1_Unit_DomainAndPrognoza {
 				Suma.lei(3000), Suma.lei(900), false, PragAbatere.implicit()).isPresent());
 	}
 
+	// Calculul MAPE saptamanal pe 2 saptamani (exemplul 7.50% din CU4).
 	@Test
 	void mapeSaptamanal_calculeazaMediaErorilor() {
 		LocalDate start = LocalDate.of(2026, 11, 2);
@@ -194,6 +205,7 @@ public class Test1_Unit_DomainAndPrognoza {
 		assertEquals(new BigDecimal("7.50"), calculService.calculeazaMape(p, List.of()));
 	}
 
+	// Recomandarea metodei optime cere minim 3 perioade inchise si o alege pe cea cu MAPE minim.
 	@Test
 	void recomandaMetoda_cere3PerioadeInchiseSiAlegeMapeMinim() {
 		Prognoza p1 = prognozaInchisa(LocalDate.of(2026, 8, 1), new BigDecimal("12.00"), new BigDecimal("9.00"));

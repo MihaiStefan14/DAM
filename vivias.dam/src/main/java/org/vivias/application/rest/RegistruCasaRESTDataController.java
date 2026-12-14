@@ -27,6 +27,7 @@ import org.vivias.domain.shared.Suma;
 import org.vivias.domain.shared.Suma.Moneda;
 import org.vivias.infrastructure.IRegistruCasaRepository;
 
+// Serviciu REST-Resource CRUD pentru RegistruCasa (/rest/data/registre), cu recalculare sold scriptic si validare.
 @RestController
 @RequestMapping("/rest/data/registre")
 @Transactional

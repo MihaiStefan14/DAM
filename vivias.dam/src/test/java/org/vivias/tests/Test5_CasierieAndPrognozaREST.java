@@ -79,6 +79,7 @@ public class Test5_CasierieAndPrognozaREST {
 				.retrieve().body(Prognoza.class);
 	}
 
+	// GET pe un ID inexistent returneaza 404 Not Found prin RestExceptionHandler.
 	@Test
 	void casierieDataRest_getInexistentReturneaza404() {
 		HttpStatusCode status = restClient.get()
@@ -87,6 +88,7 @@ public class Test5_CasierieAndPrognozaREST {
 		assertEquals(HttpStatus.NOT_FOUND, status);
 	}
 
+	// Inchiderea registrului prin REST fara raport Z returneaza 409 Conflict.
 	@Test
 	void casierieWorkflowRest_inchidereFaraRaportZReturneaza409() {
 		LocalDate data = LocalDate.of(2041, 2, 2);
@@ -108,6 +110,7 @@ public class Test5_CasierieAndPrognozaREST {
 		}
 	}
 
+	// Fluxul REST /genereaza -> /aproba serializat cu Jackson 3 si recomandare de plata T-1.
 	@Test
 	void prognozaRest_genereazaSiAprobaCuRecomandareTMinus1() {
 		LocalDate start = LocalDate.of(2042, 6, 2);
@@ -130,6 +133,7 @@ public class Test5_CasierieAndPrognozaREST {
 		}
 	}
 
+	// Aprobarea prin REST a unei prognoze care se suprapune peste alta activa returneaza 409 Conflict.
 	@Test
 	void prognozaRest_suprapunereReturneaza409() {
 		LocalDate start = LocalDate.of(2042, 7, 7);

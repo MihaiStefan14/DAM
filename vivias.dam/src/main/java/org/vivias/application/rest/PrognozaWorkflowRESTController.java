@@ -25,6 +25,7 @@ import org.vivias.domain.services.IScadentarDomainService;
 import org.vivias.domain.shared.Perioada;
 import org.vivias.domain.shared.Suma;
 
+// Serviciu REST-RPC pentru fluxurile CU1-CU4 Prognoza trezoreriei si scadentarul unificat.
 @RestController
 @RequestMapping("/rest/service/prognoza")
 public class PrognozaWorkflowRESTController {

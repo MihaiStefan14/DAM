@@ -46,6 +46,7 @@ public class Test2_CasierieServices {
 	@Autowired private IRegistruCasaRepository registruRepository;
 	@Autowired private IRegistruCasaAuditRepository auditRepository;
 
+	// Cardul din raportul Z nu intra in soldul scriptic, iar surplusul peste 2.000 lei devine propunere de depunere.
 	@Test
 	void soldScriptic_includeNumerarSiExcludeCard() {
 		RegistruCasa r = new RegistruCasa(1L, LocalDate.of(2030, 10, 1), Suma.lei(1000));
@@ -55,6 +56,7 @@ public class Test2_CasierieServices {
 		assertEquals(Suma.lei(500), sumar.getPropunereDepunere()); // peste plafon intern 2000 lei
 	}
 
+	// O plata peste soldul casei este respinsa la validarea DomainEvent si face rollback tranzactional.
 	@Test
 	@Transactional(propagation = Propagation.NOT_SUPPORTED)
 	void validare_respingeSoldNegativSiFaceRollbackTranzactional() {
@@ -70,6 +72,7 @@ public class Test2_CasierieServices {
 		}
 	}
 
+	// Inchiderea zilei fara raport Z atasat este blocata cu IllegalStateException.
 	@Test
 	void inchideZi_faraRaportZRefuza() {
 		Long id = workflowService.deschideRegistruInitial(LocalDate.of(2030, 10, 3), Suma.lei(400));
@@ -78,6 +81,7 @@ public class Test2_CasierieServices {
 		assertEquals("Lipsește raportul Z", ex.getMessage());
 	}
 
+	// Fluxul cu diferenta de casa: CU_DIFERENTE -> nota justificativa -> aprobare admin -> INCHIS.
 	@Test
 	void inchideZi_cuDiferentaCereJustificareSiAprobareAdmin() {
 		Long id = workflowService.deschideRegistruInitial(LocalDate.of(2030, 10, 4), Suma.lei(400));
@@ -87,6 +91,7 @@ public class Test2_CasierieServices {
 		assertEquals(StareRegistru.INCHIS, workflowService.aprobaRegularizareSiFinalizeaza(id, 1L));
 	}
 
+	// Proxy-ul AOP scrie in jurnal la mutatii, dar ignora apelurile de citire (getRegistruSumar).
 	@Test
 	void aop_auditeazaMutatiiDarNuCitiri() {
 		Long id = auditedService.deschideRegistruInitial(LocalDate.of(2030, 10, 5), Suma.lei(500));

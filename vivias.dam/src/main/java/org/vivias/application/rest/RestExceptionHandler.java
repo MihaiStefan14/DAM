@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.vivias.application.rest.dto.ApiErrorDTO;
 import org.vivias.domain.prognoza.IstoricInsuficientException;
 
+// Mapeaza uniform exceptiile din controllerele REST in coduri HTTP 400 (validare), 404 (inexistent) si 409 (conflict).
 @RestControllerAdvice
 public class RestExceptionHandler {
 

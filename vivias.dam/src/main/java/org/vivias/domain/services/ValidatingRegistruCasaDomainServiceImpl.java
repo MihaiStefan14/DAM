@@ -14,6 +14,7 @@ import org.vivias.domain.casierie.OperatiuneCasa;
 import org.vivias.domain.casierie.RegistruCasa;
 import org.vivias.domain.casierie.StareRegistru;
 
+// Ruleaza validarea JSR-380 + invariantii de agregat pe RegistruCasa si asculta DomainEvent.
 @Service
 public class ValidatingRegistruCasaDomainServiceImpl
 		implements IValidatingRegistruCasaDomainService, ApplicationListener<DomainEvent> {

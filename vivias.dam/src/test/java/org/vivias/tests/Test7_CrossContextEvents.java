@@ -95,6 +95,7 @@ public class Test7_CrossContextEvents {
 				.retrieve().body(Prognoza.class).getIdPrognoza();
 	}
 
+	// Inchiderea casei prin REST emite ZiCasaInchisaEvent si actualizeaza automat prognoza activa (IN_URMARIRE).
 	@Test
 	void casierieInchideZi_actualizeazaAutomatPrognozaActiva() {
 		LocalDate zi = LocalDate.of(2044, 1, 4);
@@ -126,6 +127,7 @@ public class Test7_CrossContextEvents {
 		}
 	}
 
+	// Aprobarea prognozei emite RecomandariPlataEvent si creeaza automat plata PROPUSA in /data/plati.
 	@Test
 	void prognozaAproba_creeazaAutomatPlataPropusa() {
 		LocalDate start = LocalDate.of(2044, 2, 1);
@@ -154,6 +156,7 @@ public class Test7_CrossContextEvents {
 		}
 	}
 
+	// Invalidarea prognozei emite PrognozaInvalidataEvent si trece automat plata PROPUSA in ANULATA.
 	@Test
 	void prognozaInvalideaza_anuleazaAutomatPlatilePropuse() {
 		LocalDate start = LocalDate.of(2044, 2, 29);

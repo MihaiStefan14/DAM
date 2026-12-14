@@ -6,6 +6,7 @@ import org.vivias.domain.casierie.RegistruCasaAuditView;
 import org.vivias.domain.casierie.RegistruCasaAuditView.EOperatiuneCasa;
 import org.vivias.domain.shared.Suma;
 
+// Contractul serviciului de auditare a operatiunilor efectuate pe registrul de casa.
 public interface IAuditingRegistruCasaBusinessWorkflowService {
 	void auditOperatiune(Long idRegistru, Suma suma, EOperatiuneCasa operatiune);
 

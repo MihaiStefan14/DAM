@@ -66,7 +66,7 @@ public class OperatiuneCasa implements Serializable, Comparable<OperatiuneCasa> 
 	// [0..1]: doar pentru PLATA_FURNIZOR (referinta prin id spre agregatul FacturaFurnizor)
 	private Long idFactura;
 
-	// [0..1]: doar pentru AVANS / RESTITUIRE (referinta prin id spre agregatul AvansSpreDecontare)
+	// [0..1]: identificator optional pentru operatiuni AVANS / RESTITUIRE
 	private Long idAvans;
 
 	private LocalDateTime oraInregistrarii = LocalDateTime.now();

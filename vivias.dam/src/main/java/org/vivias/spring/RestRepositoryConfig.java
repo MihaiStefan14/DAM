@@ -8,6 +8,7 @@ import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.metamodel.Type;
 
+// Configureaza Spring Data REST (/data/**) sa expuna ID-urile entitatilor JPA in JSON-ul HAL.
 @Configuration
 public class RestRepositoryConfig implements RepositoryRestConfigurer {
 

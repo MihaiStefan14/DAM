@@ -32,6 +32,7 @@ import org.vivias.domain.shared.Perioada;
 import org.vivias.domain.shared.Suma;
 import org.vivias.domain.shared.Suma.Moneda;
 
+// Motorul de predictie: metodele DOAR_OBLIGATII, MEDIE_MOBILA (8 sapt.) si SEZONALITATE (15 luni + trend), calendar, card T+1 si MAPE.
 @Service
 public class CalculPrognozaDomainServiceImpl implements ICalculPrognozaDomainService {
 

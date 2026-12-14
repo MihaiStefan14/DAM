@@ -10,6 +10,7 @@ import org.vivias.domain.casierie.RaportZ;
 import org.vivias.domain.casierie.RegistruCasa;
 import org.vivias.domain.casierie.RegistruCasaSumarView;
 
+// Construieste view-ul read-only RegistruCasaSumarView pe baza calculului soldului si a propunerii de depunere.
 @Service
 public class ConsolidatingRegistruCasaSumarViewBusinessServiceImpl
 		implements IConsolidatingRegistruCasaSumarViewDomainService {

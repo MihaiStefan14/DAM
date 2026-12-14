@@ -5,4 +5,5 @@ target/
 .claude/
 .remember/
 materiale/
+**/application-local.properties
 

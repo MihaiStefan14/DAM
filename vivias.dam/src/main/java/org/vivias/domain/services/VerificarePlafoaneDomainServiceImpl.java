@@ -5,6 +5,7 @@ import org.vivias.domain.casierie.PlafoaneNumerar;
 import org.vivias.domain.casierie.RezultatVerificare;
 import org.vivias.domain.shared.Suma;
 
+// Verifica limitele din Legea nr. 70/2015 pe plati numerar si sold final si calculeaza suma de depus peste 2.000 lei.
 @Service
 public class VerificarePlafoaneDomainServiceImpl implements IVerificarePlafoaneDomainService {
 

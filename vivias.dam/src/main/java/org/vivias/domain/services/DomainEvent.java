@@ -3,6 +3,7 @@ package org.vivias.domain.services;
 import org.springframework.context.ApplicationEvent;
 import org.vivias.domain.casierie.RegistruCasa;
 
+// Eveniment Spring publicat la mutatii pe RegistruCasa pentru declansarea decuplata a validarii.
 public class DomainEvent extends ApplicationEvent {
 	private static final long serialVersionUID = 1L;
 

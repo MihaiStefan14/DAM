@@ -5,6 +5,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
+// Serviciu Spring Security: incarca utilizatorii (ADMIN, CONTABIL, VANZATOR) din tabela vivias_users la autentificare.
 @Service
 public class ViviasUserDetailsServiceImpl implements UserDetailsService {
 

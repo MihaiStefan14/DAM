@@ -42,6 +42,7 @@ public class Test4_PersistenceJPA {
 	@Autowired private IRegistruCasaRepository registruRepository;
 	@Autowired private IPrognozaRepository prognozaRepository;
 
+	// EntityManager persista si reconstituie registrul impreuna cu operatiunile ordonate.
 	@Test
 	void entityManager_persistaSiReconstituieRegistruCuOperatiuni() {
 		RegistruCasa r = new RegistruCasa(null, LocalDate.of(2032, 1, 10), Suma.lei(500));
@@ -56,6 +57,7 @@ public class Test4_PersistenceJPA {
 		assertEquals(Suma.lei(650), gasit.calculeazaSoldScriptic());
 	}
 
+	// Bonus Sprint 3: RegistruCasaEntityRepositoryJPA gaseste ultima zi inchisa (sarind peste cele deschise) si sterge corect.
 	@Test
 	void entityRepositoryJpaBonus_gasesteUltimaZiInchisaSiSterge() {
 		RegistruCasa inchis = new RegistruCasa(null, LocalDate.of(2032, 2, 1), Suma.lei(500));
@@ -73,6 +75,7 @@ public class Test4_PersistenceJPA {
 		assertNull(entityRepository.getById(deschis.getIdRegistru()));
 	}
 
+	// Persista Prognoza cu cele doua colectii EAGER (@OrderColumn) si gaseste prognozele active suprapuse.
 	@Test
 	void prognozaRepo_persistaColectiiEagerSiGasesteSuprapuse() {
 		LocalDate start = LocalDate.of(2035, 5, 7);
@@ -91,6 +94,7 @@ public class Test4_PersistenceJPA {
 		assertEquals(1, prognozaRepository.findActiveSuprapuse(start.plusDays(2), start.plusDays(4)).size());
 	}
 
+	// Constrangerea UNIQUE pe data registrului impiedica salvarea a doua registre in aceeasi zi.
 	@Test
 	void registruRepo_refuzaDataDuplicata() {
 		LocalDate data = LocalDate.of(2033, 3, 1);

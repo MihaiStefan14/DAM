@@ -30,7 +30,7 @@ Continuă același proiect cu persistența, urmând proiectul-model `msd.t2_c5.s
 - **15 tabele active** (14 de domeniu pe cele 3 contexte + `vivias_users` pentru securitate).
 - **Model de persistență JPA**: `@Id @GeneratedValue`, `@Version` pe `Prognoza`, `@OneToMany` cu `cascade = ALL`, `fetch = EAGER`, `orphanRemoval = true`, `@OrderColumn` / `@OrderBy`, `@Embedded`, `@Enumerated(STRING)`, `@Convert`, `@EntityListeners`.
 - **Repository-uri**: **11 Spring Data `JpaRepository`** (10 de domeniu + `IViviasUserRepository`), plus (bonus) `IRegistruCasaEntityRepository` implementat cu `EntityManager`.
-- **Baze de date**: PostgreSQL pentru aplicație (`msd`/`msd`, configurabil prin `DB_URL`/`DB_USERNAME`/`DB_PASSWORD`), H2 în memorie pentru teste.
+- **Baze de date**: PostgreSQL (`Vivias`, `ddl-auto=update`, atât pentru aplicație cât și pentru teste); credențialele locale pot fi puse în `application-local.properties` (ignorat de `.gitignore`) sau prin `DB_URL`/`DB_USERNAME`/`DB_PASSWORD` (default `msd`/`msd`).
 
 ## Sprint 4 pe scurt
 
@@ -48,7 +48,7 @@ Detalii complete în [vivias.dam/README.md](vivias.dam/README.md).
 ## Tehnologii
 
 Java 25, Spring Boot 4.1.1 (Web MVC, Data JPA, Data REST, Security), Hibernate 7, Jackson 3, Bean Validation,
-Spring Events, Spring AOP, PostgreSQL, H2 (teste), JUnit 5.
+Spring Events, Spring AOP, PostgreSQL, JUnit 5.
 
 ## Rulare
 

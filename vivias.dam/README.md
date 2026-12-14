@@ -60,8 +60,8 @@ pentru Bean Validation (`Validator`).
 
 | Mediu | Bază de date | Configurare |
 |---|---|---|
-| Aplicație | PostgreSQL | `src/main/resources/application.properties` (`DB_URL`, `DB_USERNAME:msd`, `DB_PASSWORD:msd`), `ddl-auto=update` |
-| Teste | H2 în memorie (mod PostgreSQL) | `src/test/resources/application.properties`, `ddl-auto=create-drop` |
+| Aplicație | PostgreSQL (`Vivias`) | `src/main/resources/application.properties` + opțional `application-local.properties` (ignorat de Git) / `DB_URL`, `DB_USERNAME:msd`, `DB_PASSWORD:msd`, `ddl-auto=update` |
+| Teste | PostgreSQL (`Vivias`) | `src/test/resources/application.properties` + opțional `application-local.properties`, `ddl-auto=update`, date de test izolate + curățare `finally` |
 
 ## Sprint 4 - Servicii RESTful, Data REST și Securitate
 
@@ -103,7 +103,7 @@ Toate testele sunt în `src/test/java/org/vivias/tests`, structurate concis dup�
 
 ## Rulare
 
-Testele (pe H2, fără instalări), din folderul `vivias.dam`:
+Testele rulează pe baza PostgreSQL configurată (`Vivias`, fără date reziduale după rulare), din folderul `vivias.dam`:
 
 ```bash
 mvn test
@@ -116,4 +116,4 @@ Aplicația pe PostgreSQL: se creează rolul `msd` (parola `msd`), sau se seteaz�
 ## Tehnologii
 
 Java 25, Spring Boot 4.1.1 (Web MVC, Data JPA, Data REST, Security), Hibernate 7, Jackson 3,
-Jakarta Persistence, Bean Validation, Spring Events, Spring AOP, PostgreSQL, H2 (teste), JUnit 5.
+Jakarta Persistence, Bean Validation, Spring Events, Spring AOP, PostgreSQL, JUnit 5.

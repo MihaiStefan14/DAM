@@ -4,6 +4,7 @@ import java.util.Set;
 
 import org.vivias.domain.casierie.RegistruCasa;
 
+// Contractul serviciului de validare JSR-380 si reguli de agregat pentru RegistruCasa.
 public interface IValidatingRegistruCasaDomainService {
 	Set<String> validate(RegistruCasa registru);
 

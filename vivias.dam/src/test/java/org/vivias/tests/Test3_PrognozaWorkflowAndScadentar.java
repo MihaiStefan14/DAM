@@ -64,6 +64,7 @@ public class Test3_PrognozaWorkflowAndScadentar {
 		}
 	}
 
+	// Scadentarul unifica factura EUR (mutata din weekend pe luni + curs BNR), TVA si salariile din StatPlata.
 	@Test
 	void scadentar_mutaWeekendPeLuniSiConvertesteEur() {
 		facturaRepository.save(new FacturaFurnizor(20L, "F-EUR", LocalDate.of(2035, 7, 15),
@@ -83,6 +84,7 @@ public class Test3_PrognozaWorkflowAndScadentar {
 		assertEquals(Suma.lei(500), scadente.get(1).suma());
 	}
 
+	// Regula "o singura prognoza activa pe aceleasi zile" respinge aprobarea unei prognoze suprapuse.
 	@Test
 	void aproba_refuzaSuprapunereCuPrognozaActiva() {
 		LocalDate start = LocalDate.of(2036, 6, 2);
@@ -94,6 +96,7 @@ public class Test3_PrognozaWorkflowAndScadentar {
 		assertThrows(IllegalStateException.class, () -> prognozaService.aprobaPrognoza(id2, List.of()));
 	}
 
+	// Primirea de doua ori a aceluiasi eventSursaId pastreaza prima valoare (idempotenta).
 	@Test
 	void monitorizeazaRealizat_esteIdempotentPeEventSursaId() {
 		LocalDate start = LocalDate.of(2036, 12, 1);
@@ -108,6 +111,7 @@ public class Test3_PrognozaWorkflowAndScadentar {
 		assertEquals(Suma.lei(200), prognozaService.getPrognoza(id).getZile().get(0).getVanzariRealizate());
 	}
 
+	// La inchidere (CU4), calculeaza MAPE si recomanda metoda optima dupa 3 perioade inchise.
 	@Test
 	void inchide_calculeazaMapeSiRecomandaMetodaDupa3Perioade() {
 		for (int idx = 0; idx < 2; idx++) {
